@@ -1,0 +1,32 @@
+# macOS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local notes / scratch
+.scratch/
+NOTES.local.md
+*.local.md
+
+# Never commit any kind of credentials file
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa
+id_rsa.pub
+credentials*.json
+secrets.yaml
+secrets.yml
+*.p12
+*.pfx
+
+# Don't ever commit a personal mcp.json snapshot
+mcp.json
+.cursor/mcp.json
+**/personal-mcp.json
