@@ -2,6 +2,11 @@
 
 Catalog and quick-start guide for the **17 Model Context Protocol (MCP) servers** that power the SDN-Tech-Forum operations workbench. The servers expose a total of **24 MCP endpoints** to Cursor (one repo — `MCP-Suite` — bundles 7 HTTP servers behind a single docker-compose).
 
+The repos live across two GitHub organisations:
+
+- **`sdntechforum/`** — the team's primary org for SDN-Tech-Forum-owned servers and forks of community projects.
+- **`CiscoDevNet/`** — three of our servers (`xdr-mcp`, `cisco-secure-access-mcp`, `catalyst-sdwan-mcp`) have been **donated** to Cisco DevNet for community adoption. We retain maintainer rights and continue to push commits directly to the canonical CiscoDevNet path. See [Donated repos](#donated-repos--ciscodevnet-community-adoption) below.
+
 This repo is **a docs + tooling catalog only**. The actual MCP server source code lives in the individual repositories listed below. Use the helper scripts under [`scripts/`](./scripts) to clone, status, and update them in bulk.
 
 ---
@@ -13,22 +18,22 @@ All repositories live as siblings under `~/MCP/`:
 ```
 ~/MCP/
 ├── ACI_MCP/                          # GitHub: sdntechforum/ACI-MCP-Server
-├── Intersight_MCP/                   # GitHub: sdntechforum/Intersight_MCP   (fork of jim-coyne/Intersight_MCP)
-├── catalyst-sdwan-mcp/               # GitHub: sdntechforum/catalyst-sdwan-mcp
+├── Intersight_MCP/                   # GitHub: sdntechforum/Intersight_MCP            (fork of jim-coyne/Intersight_MCP)
+├── catalyst-sdwan-mcp/               # GitHub: CiscoDevNet/catalyst-sdwan-mcp-community  (donated to CiscoDevNet)
 ├── cisco-nd-mcp/                     # GitHub: sdntechforum/cisco-nd-mcp
 ├── cisco-scc-mcp/                    # GitHub: sdntechforum/cisco-scc-mcp
-├── cisco-secure-access-mcp/          # GitHub: sdntechforum/Secure_Access
-├── cml-mcp/                          # GitHub: sdntechforum/cml-mcp          (fork of xorrkaz/cml-mcp)
+├── cisco-secure-access-mcp/          # GitHub: CiscoDevNet/mcp-secure-access-community   (donated to CiscoDevNet)
+├── cml-mcp/                          # GitHub: sdntechforum/cml-mcp                   (fork of xorrkaz/cml-mcp)
 ├── fmc-mcp/                          # GitHub: sdntechforum/FMC-MCP
-├── hyperfabric_MCP/                  # GitHub: sdntechforum/hyperfabric_MCP   (fork of jim-coyne/hyperfabric_MCP)
+├── hyperfabric_MCP/                  # GitHub: sdntechforum/hyperfabric_MCP           (fork of jim-coyne/hyperfabric_MCP)
 ├── kali-mcp/                         # GitHub: sdntechforum/kali-mcp
 ├── mcp-cisco-support/                # GitHub: sdntechforum/cisco-support
-├── meraki-magic-mcp/                 # GitHub: sdntechforum/meraki-magic-mcp  (fork of CiscoDevNet/meraki-magic-mcp-community)
-├── network-mcp-docker-suite/         # GitHub: sdntechforum/MCP-Suite        ← bundles 7 HTTP servers
+├── meraki-magic-mcp/                 # GitHub: sdntechforum/meraki-magic-mcp          (fork of CiscoDevNet/meraki-magic-mcp-community)
+├── network-mcp-docker-suite/         # GitHub: sdntechforum/MCP-Suite                 ← bundles 7 HTTP servers
 ├── nxos/                             # GitHub: sdntechforum/nxos-mcp
 ├── splunk-atl/                       # GitHub: sdntechforum/Splunk
 ├── vsphere-mcp/                      # GitHub: sdntechforum/vsphere-mcp
-└── xdr-mcp/                          # GitHub: sdntechforum/xdr-mcp
+└── xdr-mcp/                          # GitHub: CiscoDevNet/xdr-mcp-community          (donated to CiscoDevNet)
 ```
 
 Note the local-dir → GitHub-name divergence on several repos. The helper scripts in this catalog handle the mapping for you.
@@ -43,7 +48,7 @@ Note the local-dir → GitHub-name divergence on several repos. The helper scrip
 |---|---|---|---|---|---|
 | `aci` | `ACI_MCP/` | [`sdntechforum/ACI-MCP-Server`](https://github.com/sdntechforum/ACI-MCP-Server) | stdio | Python | Cisco ACI fabric inventory and policy reads |
 | `cisco-nd` | `cisco-nd-mcp/` | [`sdntechforum/cisco-nd-mcp`](https://github.com/sdntechforum/cisco-nd-mcp) | stdio | Python | Nexus Dashboard 4.x / NDFC 12.x dual-mode (auto-detects unified vs legacy) |
-| `catalyst-sdwan` | `catalyst-sdwan-mcp/` | [`sdntechforum/catalyst-sdwan-mcp`](https://github.com/sdntechforum/catalyst-sdwan-mcp) | stdio | Node | Catalyst SD-WAN (vManage) reads |
+| `catalyst-sdwan` | `catalyst-sdwan-mcp/` | [`CiscoDevNet/catalyst-sdwan-mcp-community`](https://github.com/CiscoDevNet/catalyst-sdwan-mcp-community) | stdio | Node | Catalyst SD-WAN (vManage) reads — **donated to CiscoDevNet** |
 | `hyperfabric` | `hyperfabric_MCP/` | [`sdntechforum/hyperfabric_MCP`](https://github.com/sdntechforum/hyperfabric_MCP) | stdio | Node | Cisco Hyperfabric SaaS — fork of `jim-coyne/hyperfabric_MCP` |
 | `Catalyst-Center-MCP-Server` | (in `MCP-Suite`) | [`sdntechforum/MCP-Suite`](https://github.com/sdntechforum/MCP-Suite) | http :8002 | Python | Catalyst Center / DNAC reads |
 | `IOS-XE-MCP-Server` | (in `MCP-Suite`) | [`sdntechforum/MCP-Suite`](https://github.com/sdntechforum/MCP-Suite) | http :8003 | Python | IOS-XE switch / router CLI shim |
@@ -65,9 +70,9 @@ Note the local-dir → GitHub-name divergence on several repos. The helper scrip
 |---|---|---|---|---|---|
 | `ISE-MCP-Server` | (in `MCP-Suite`) | [`sdntechforum/MCP-Suite`](https://github.com/sdntechforum/MCP-Suite) | http :8005 | Python | ISE network access reads |
 | `fmc-mcp` | `fmc-mcp/` | [`sdntechforum/FMC-MCP`](https://github.com/sdntechforum/FMC-MCP) | http :8007 | Python | Multi-FMC (Firepower Management Center) profile-aware client |
-| `cisco-secure-access` | `cisco-secure-access-mcp/` | [`sdntechforum/Secure_Access`](https://github.com/sdntechforum/Secure_Access) | stdio | Python | Cisco Secure Access (SSE) admin/policy reads |
+| `cisco-secure-access` | `cisco-secure-access-mcp/` | [`CiscoDevNet/mcp-secure-access-community`](https://github.com/CiscoDevNet/mcp-secure-access-community) | stdio | Python | Cisco Secure Access (SSE) admin/policy reads — **donated to CiscoDevNet** |
 | `cisco-scc` | `cisco-scc-mcp/` | [`sdntechforum/cisco-scc-mcp`](https://github.com/sdntechforum/cisco-scc-mcp) | stdio | Python | Security Cloud Control (Platform / Mesh-Policy / Firewall-Manager) |
-| `cisco-xdr` | `xdr-mcp/` | [`sdntechforum/xdr-mcp`](https://github.com/sdntechforum/xdr-mcp) | stdio | Node | Cisco XDR investigation/incidents |
+| `cisco-xdr` | `xdr-mcp/` | [`CiscoDevNet/xdr-mcp-community`](https://github.com/CiscoDevNet/xdr-mcp-community) | stdio | Node | Cisco XDR investigation/incidents — **donated to CiscoDevNet** |
 
 ### 4. Compute, virtualization, infrastructure
 
@@ -149,29 +154,66 @@ For switch / device configurations checked in for reference: redact every encryp
 
 ---
 
-## Visibility map (forks vs origin-owned)
+## Visibility map (forks vs origin-owned vs donated)
 
-| Repo | Visibility | Type | Upstream |
+| Repo | Type | Canonical home | Upstream / notes |
 |---|---|---|---|
-| `cml-mcp` | public | fork | `xorrkaz/cml-mcp` |
-| `meraki-magic-mcp` | public | fork | `CiscoDevNet/meraki-magic-mcp-community` |
-| `hyperfabric_MCP` | public | fork | `jim-coyne/hyperfabric_MCP` |
-| `Intersight_MCP` | public | fork | `jim-coyne/Intersight_MCP` |
-| `ACI-MCP-Server` | (varies) | origin | — |
-| `cisco-support` | (varies) | origin | — |
-| `FMC-MCP` | (varies) | origin | — |
-| `nxos-mcp` | (varies) | origin | — |
-| `kali-mcp` | (varies) | origin | — |
-| `Splunk` | (varies) | origin | — |
-| `catalyst-sdwan-mcp` | (varies) | origin | — |
-| `xdr-mcp` | (varies) | origin | — |
-| `Secure_Access` | (varies) | origin | — |
-| `cisco-scc-mcp` | (varies) | origin | — |
-| `vsphere-mcp` | (varies) | origin | — |
-| `cisco-nd-mcp` | (varies) | origin | — |
-| `MCP-Suite` | (varies) | origin | — |
+| `cml-mcp` | fork | `sdntechforum/cml-mcp` | `xorrkaz/cml-mcp` |
+| `meraki-magic-mcp` | fork | `sdntechforum/meraki-magic-mcp` | `CiscoDevNet/meraki-magic-mcp-community` |
+| `hyperfabric_MCP` | fork | `sdntechforum/hyperfabric_MCP` | `jim-coyne/hyperfabric_MCP` |
+| `Intersight_MCP` | fork | `sdntechforum/Intersight_MCP` | `jim-coyne/Intersight_MCP` |
+| `xdr-mcp-community` | **donated** | `CiscoDevNet/xdr-mcp-community` | originally `sdntechforum/xdr-mcp` |
+| `mcp-secure-access-community` | **donated** | `CiscoDevNet/mcp-secure-access-community` | originally `sdntechforum/Secure_Access` |
+| `catalyst-sdwan-mcp-community` | **donated** | `CiscoDevNet/catalyst-sdwan-mcp-community` | originally `sdntechforum/catalyst-sdwan-mcp` |
+| `ACI-MCP-Server` | origin | `sdntechforum/ACI-MCP-Server` | — |
+| `cisco-support` | origin | `sdntechforum/cisco-support` | — |
+| `FMC-MCP` | origin | `sdntechforum/FMC-MCP` | — |
+| `nxos-mcp` | origin | `sdntechforum/nxos-mcp` | — |
+| `kali-mcp` | origin | `sdntechforum/kali-mcp` | — |
+| `Splunk` | origin | `sdntechforum/Splunk` | — |
+| `cisco-scc-mcp` | origin | `sdntechforum/cisco-scc-mcp` | — |
+| `vsphere-mcp` | origin | `sdntechforum/vsphere-mcp` | — |
+| `cisco-nd-mcp` | origin | `sdntechforum/cisco-nd-mcp` | — |
+| `MCP-Suite` | origin | `sdntechforum/MCP-Suite` | — |
 
 For forks: `git pull upstream main` brings in upstream changes; `git push origin main` pushes to your fork.
+
+For donated repos: see the next section.
+
+---
+
+## Donated repos — CiscoDevNet community adoption
+
+Three of the servers in this catalog have been donated to **Cisco DevNet** for community adoption: `xdr-mcp`, `cisco-secure-access-mcp`, and `catalyst-sdwan-mcp`. They are now hosted at the canonical `CiscoDevNet/<name>-community` paths and SDN-Tech-Forum maintainers continue to push commits there directly (we have maintainer rights).
+
+### What this means in practice
+
+1. **Origin URL is on `CiscoDevNet`, not `sdntechforum`.** GitHub's repo-transfer mechanism does redirect the old `sdntechforum/<name>` URL to the new home, but **do not rely on the redirect** — update your local `origin` to point at the canonical CiscoDevNet path:
+
+   ```bash
+   # one-time fix-up if you cloned before the donation
+   cd ~/MCP/xdr-mcp                 && git remote set-url origin https://github.com/CiscoDevNet/xdr-mcp-community.git
+   cd ~/MCP/cisco-secure-access-mcp && git remote set-url origin https://github.com/CiscoDevNet/mcp-secure-access-community.git
+   cd ~/MCP/catalyst-sdwan-mcp      && git remote set-url origin https://github.com/CiscoDevNet/catalyst-sdwan-mcp-community.git
+   ```
+
+2. **You may receive Cisco-driven commits** (license-header sweeps, security patches, community contributions) on `origin/main`. Pull them like any normal upstream change before pushing your own work:
+
+   ```bash
+   git pull --ff-only origin main      # absorb anything Cisco pushed
+   # ... your work ...
+   git push origin main
+   ```
+
+3. **Issues, PRs, and discussions move to CiscoDevNet.** Direct external contributors there for visibility.
+
+4. **Local dir name does NOT change.** `~/MCP/xdr-mcp/`, `~/MCP/cisco-secure-access-mcp/`, and `~/MCP/catalyst-sdwan-mcp/` stay as-is so existing `mcp.json` entries keep working without touching anything.
+
+5. **Helper scripts already handle this.** `scripts/clone-all.sh` clones donated repos directly from `CiscoDevNet/`. `scripts/status-all.sh` and `scripts/pull-all.sh` operate on the local `origin`, so they automatically follow the CiscoDevNet path once the repo is cloned (or once you've fixed up the URL with the snippet above).
+
+### Why donate?
+
+Cisco DevNet adoption gives the community easier discovery, an officially-blessed hosting location, and a path to formal Cisco support channels for users. SDN-Tech-Forum keeps maintainer authority while removing the perception that these are "just one team's" tools.
 
 ---
 
