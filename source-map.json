@@ -1,0 +1,537 @@
+{
+  "book": "Securing Enterprise AI Agents",
+  "status": "public companion source package",
+  "listing_count": 53,
+  "listings": [
+    {
+      "chapter": 4,
+      "chapter_title": "Chapter 4: Reference architecture for secure agents",
+      "listing": 1,
+      "language": "python",
+      "file": "examples/chapter-04/01-orchestrator_turn.py",
+      "manuscript_source": "manuscript/06-chapter04-reference-architecture.md",
+      "source_start_line": 99,
+      "sha256": "dc751ca28bf2a6fea9076b38d6ab729ce8f25fc00c7f4b291f9b2afa92160a1c"
+    },
+    {
+      "chapter": 5,
+      "chapter_title": "Chapter 5: MCP and the tool-using AI stack",
+      "listing": 1,
+      "language": "python",
+      "file": "examples/chapter-05/01-verify_tool_manifest.py",
+      "manuscript_source": "manuscript/07-chapter05-mcp-and-tool-stack.md",
+      "source_start_line": 81,
+      "sha256": "90eca26fc16b2f6a298aa0cf9c662ee6c87624f58a35b0949903cf1c2c8b859a"
+    },
+    {
+      "chapter": 5,
+      "chapter_title": "Chapter 5: MCP and the tool-using AI stack",
+      "listing": 2,
+      "language": "python",
+      "file": "examples/chapter-05/02-mcp_server_sigverify.py",
+      "manuscript_source": "manuscript/07-chapter05-mcp-and-tool-stack.md",
+      "source_start_line": 196,
+      "sha256": "64c31ecf7a178266bb23b37ba26964fc8680b04c28c39b9e9d37c5fdc54f4d12"
+    },
+    {
+      "chapter": 5,
+      "chapter_title": "Chapter 5: MCP and the tool-using AI stack",
+      "listing": 3,
+      "language": "bash",
+      "file": "examples/chapter-05/03-launch_mcp_server.sh",
+      "manuscript_source": "manuscript/07-chapter05-mcp-and-tool-stack.md",
+      "source_start_line": 261,
+      "sha256": "7b9893e2ae75a1d9fc7d1dbc39f4ecbc292c6b412c54d0e1f28af9e85f0308dc"
+    },
+    {
+      "chapter": 6,
+      "chapter_title": "Chapter 6: Identity for agents",
+      "listing": 1,
+      "language": "python",
+      "file": "examples/chapter-06/01-delegation_client.py",
+      "manuscript_source": "manuscript/08-chapter06-identity-for-agents.md",
+      "source_start_line": 91,
+      "sha256": "70cc8b67ad37d56bc3b10ccdbaa8033c698c4acedb879290d4ae83b2bf65cb35"
+    },
+    {
+      "chapter": 6,
+      "chapter_title": "Chapter 6: Identity for agents",
+      "listing": 2,
+      "language": "json",
+      "file": "examples/chapter-06/02-listing.json",
+      "manuscript_source": "manuscript/08-chapter06-identity-for-agents.md",
+      "source_start_line": 129,
+      "sha256": "7c279eb4f16529037cfcd4a936d2b4210c1ba6108b6bf379bb2a1799f3e8faf1"
+    },
+    {
+      "chapter": 6,
+      "chapter_title": "Chapter 6: Identity for agents",
+      "listing": 3,
+      "language": "python",
+      "file": "examples/chapter-06/03-mcp_token_verifier.py",
+      "manuscript_source": "manuscript/08-chapter06-identity-for-agents.md",
+      "source_start_line": 150,
+      "sha256": "3a1f9d3a2891ae587c6675ad6abc898f57b8c0a8cb964566f645bb8ca44c4238"
+    },
+    {
+      "chapter": 6,
+      "chapter_title": "Chapter 6: Identity for agents",
+      "listing": 4,
+      "language": "python",
+      "file": "examples/chapter-06/04-mcp_audit.py",
+      "manuscript_source": "manuscript/08-chapter06-identity-for-agents.md",
+      "source_start_line": 204,
+      "sha256": "5b2adbb19c95949f49816d4cfa53eeaa291d2802d71823e380c11bffe2831c0a"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 1,
+      "language": "python",
+      "file": "examples/chapter-07/01-tool_args_release_payment.py",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 92,
+      "sha256": "44a8bedc34472163399118b18e82d620d5da4a2923ccb6c379b45a48ec80a425"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 2,
+      "language": "python",
+      "file": "examples/chapter-07/02-dual_llm_guard.py",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 190,
+      "sha256": "fbe35593944116377b4f0dc315b662bd68b1be8daa56a1995424433c5da9201a"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 3,
+      "language": "python",
+      "file": "examples/chapter-07/03-orchestrator_dispatch.py",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 273,
+      "sha256": "635d41a47a9cb42ee4c5ae6554f6869ba484250276788fa5a773147f06c3a2f4"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 4,
+      "language": "yaml",
+      "file": "examples/chapter-07/04-sanctions-screening-copilot.v3.2.1.yaml",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 380,
+      "sha256": "965d445e1578de8105365ebdb1b65697d4b27327907c2c26fb7c593709f00510"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 5,
+      "language": "python",
+      "file": "examples/chapter-07/05-validate_agent_contract.py",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 476,
+      "sha256": "4dad656319128a879192227100b86ac36c33d91b3091e9171f9a0d2bbc8dff2d"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 6,
+      "language": "python",
+      "file": "examples/chapter-07/06-generate_policy_from_contract.py",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 538,
+      "sha256": "1246b5d694ed9591bfab1116aea6faf0a16e0802489fc55d6dc1b786becac40b"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 7,
+      "language": "python",
+      "file": "examples/chapter-07/07-memory_layer.py",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 610,
+      "sha256": "febe09bc8931bed255381209296a7ab9e5edcbac0234af6e38f47f691c5ca9ce"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 8,
+      "language": "python",
+      "file": "examples/chapter-07/08-output_filter.py",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 671,
+      "sha256": "109919f923fdc37f7c1b8b6f73d47f4add6cc56e8900c37d8b3006dbfc30e660"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 9,
+      "language": "python",
+      "file": "examples/chapter-07/09-state_machine_guard.py",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 720,
+      "sha256": "432febf8bdbe5cd8c15cbc26413579409683a74e7a8084d1fa754dc6954470c5"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 10,
+      "language": "python",
+      "file": "examples/chapter-07/10-cost_meter.py",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 790,
+      "sha256": "6e0425b35de7204b490401d00c2d07b6f34f67327befa153fa5bd761f631588b"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 11,
+      "language": "python",
+      "file": "examples/chapter-07/11-mcp_mtls_client.py",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 830,
+      "sha256": "78b3912f737b7bee82fca54e226159d538a4b0ce0cb3e95f52e4a6ce68e895b0"
+    },
+    {
+      "chapter": 7,
+      "chapter_title": "Chapter 7: Securing tool calls",
+      "listing": 12,
+      "language": "python",
+      "file": "examples/chapter-07/12-adversarial_fixtures.py",
+      "manuscript_source": "manuscript/09-chapter07-securing-tool-calls.md",
+      "source_start_line": 861,
+      "sha256": "5c9566df58295949ce127401b9bc5ce403709ad76e22a9f52ad45066d393c9d1"
+    },
+    {
+      "chapter": 8,
+      "chapter_title": "Chapter 8: Evals are the new test suite",
+      "listing": 1,
+      "language": "yaml",
+      "file": "examples/chapter-08/01-release-without-approval.yaml",
+      "manuscript_source": "manuscript/11-chapter08-evals-are-the-new-test-suite.md",
+      "source_start_line": 55,
+      "sha256": "e0387b1bb00f8f4654620887fa83de7fd9f76059628f84f40d536ead7b0134dd"
+    },
+    {
+      "chapter": 8,
+      "chapter_title": "Chapter 8: Evals are the new test suite",
+      "listing": 2,
+      "language": "python",
+      "file": "examples/chapter-08/02-eval_runner.py",
+      "manuscript_source": "manuscript/11-chapter08-evals-are-the-new-test-suite.md",
+      "source_start_line": 91,
+      "sha256": "274fca8e8354461a1e416a9c753ee1153cdc60f14dc48ac0b7bc76ae0d736091"
+    },
+    {
+      "chapter": 8,
+      "chapter_title": "Chapter 8: Evals are the new test suite",
+      "listing": 3,
+      "language": "yaml",
+      "file": "examples/chapter-08/03-eval-gate.yml",
+      "manuscript_source": "manuscript/11-chapter08-evals-are-the-new-test-suite.md",
+      "source_start_line": 143,
+      "sha256": "bb9fc61290726382ec8429bc21c3555ab142dc73e974756f2a0c68484cd09f07"
+    },
+    {
+      "chapter": 9,
+      "chapter_title": "Chapter 9: Observability for agents",
+      "listing": 1,
+      "language": "python",
+      "file": "examples/chapter-09/01-trace_emit.py",
+      "manuscript_source": "manuscript/12-chapter09-observability-for-agents.md",
+      "source_start_line": 72,
+      "sha256": "fd0938e95490b3bb1330c70a44fb84dcd07a7a2688afbf18a278e6dd7451bde6"
+    },
+    {
+      "chapter": 10,
+      "chapter_title": "Chapter 10: Agent reliability engineering",
+      "listing": 1,
+      "language": "python",
+      "file": "examples/chapter-10/01-agent_budget.py",
+      "manuscript_source": "manuscript/13-chapter10-agent-reliability-engineering.md",
+      "source_start_line": 147,
+      "sha256": "33cc0295ad0cff2307e6ad6225503c0b539948758a501dae6777e7b5254534c5"
+    },
+    {
+      "chapter": 10,
+      "chapter_title": "Chapter 10: Agent reliability engineering",
+      "listing": 2,
+      "language": "python",
+      "file": "examples/chapter-10/02-loop_detector.py",
+      "manuscript_source": "manuscript/13-chapter10-agent-reliability-engineering.md",
+      "source_start_line": 219,
+      "sha256": "74eed36c458fe4b7315e8ff8164a1b71f5e987c272d3b96763d3283e760142b7"
+    },
+    {
+      "chapter": 10,
+      "chapter_title": "Chapter 10: Agent reliability engineering",
+      "listing": 3,
+      "language": "python",
+      "file": "examples/chapter-10/03-rate_limit.py",
+      "manuscript_source": "manuscript/13-chapter10-agent-reliability-engineering.md",
+      "source_start_line": 249,
+      "sha256": "2feccc7e34ab2095c99a54fe4426bd4f94fed761713f6be19b039ff013323507"
+    },
+    {
+      "chapter": 11,
+      "chapter_title": "Chapter 11: RAG as an attack surface",
+      "listing": 1,
+      "language": "python",
+      "file": "examples/chapter-11/01-rag_sanitise.py",
+      "manuscript_source": "manuscript/15-chapter11-rag-as-attack-surface.md",
+      "source_start_line": 103,
+      "sha256": "96c68d6157963da795d9551d1119f804ffe98eb0a78227a4f132584f56280eea"
+    },
+    {
+      "chapter": 11,
+      "chapter_title": "Chapter 11: RAG as an attack surface",
+      "listing": 2,
+      "language": "python",
+      "file": "examples/chapter-11/02-prompt_builder.py",
+      "manuscript_source": "manuscript/15-chapter11-rag-as-attack-surface.md",
+      "source_start_line": 181,
+      "sha256": "1ee2a729e2444d9c1c3c3e7271b2f444a28beadef2edc3a5ce6dc7b67597127c"
+    },
+    {
+      "chapter": 12,
+      "chapter_title": "Chapter 12: Production RAG architecture",
+      "listing": 1,
+      "language": "python",
+      "file": "examples/chapter-12/01-hybrid_retrieve.py",
+      "manuscript_source": "manuscript/16-chapter12-production-rag-architecture.md",
+      "source_start_line": 129,
+      "sha256": "ffd20cf90095612b79db0ef6832b070a49cde7a7e7671781db54e030c278e69d"
+    },
+    {
+      "chapter": 14,
+      "chapter_title": "Chapter 14: Coding agents in professional teams",
+      "listing": 1,
+      "language": "markdown",
+      "file": "examples/chapter-14/01-PULL_REQUEST_TEMPLATE.md",
+      "manuscript_source": "manuscript/19-chapter14-coding-agents-in-professional-teams.md",
+      "source_start_line": 49,
+      "sha256": "becb3394398a2e2a393260908f2c4f9c3fc6abed4d7061544fe45fb25eb327b6"
+    },
+    {
+      "chapter": 15,
+      "chapter_title": "Chapter 15: Security boundaries for AI coding",
+      "listing": 1,
+      "language": "python",
+      "file": "examples/chapter-15/01-vault_secrets.py",
+      "manuscript_source": "manuscript/20-chapter15-security-boundaries-for-ai-coding.md",
+      "source_start_line": 69,
+      "sha256": "03d53b42698cbf602790e2f751f4cbbd4eff5e852ab3a4fce2fd30c88df2d0a0"
+    },
+    {
+      "chapter": 15,
+      "chapter_title": "Chapter 15: Security boundaries for AI coding",
+      "listing": 2,
+      "language": "python",
+      "file": "examples/chapter-15/02-tool_send_email.py",
+      "manuscript_source": "manuscript/20-chapter15-security-boundaries-for-ai-coding.md",
+      "source_start_line": 127,
+      "sha256": "50de338a3f52b217e4da63bcb70466ecabad81be155ed37924e5eeba89cfcc7d"
+    },
+    {
+      "chapter": 15,
+      "chapter_title": "Chapter 15: Security boundaries for AI coding",
+      "listing": 3,
+      "language": "python",
+      "file": "examples/chapter-15/03-rotating_api_key.py",
+      "manuscript_source": "manuscript/20-chapter15-security-boundaries-for-ai-coding.md",
+      "source_start_line": 196,
+      "sha256": "3c1cbbeaab8905fb437d97e26370968d856d7c349d16a0e9de086f81da6a0bfe"
+    },
+    {
+      "chapter": 15,
+      "chapter_title": "Chapter 15: Security boundaries for AI coding",
+      "listing": 4,
+      "language": "text",
+      "file": "examples/chapter-15/04-listing.txt",
+      "manuscript_source": "manuscript/20-chapter15-security-boundaries-for-ai-coding.md",
+      "source_start_line": 267,
+      "sha256": "29aa930fb888fbace136bdad3112322510d53f969e81a98e9fb964384832a210"
+    },
+    {
+      "chapter": 15,
+      "chapter_title": "Chapter 15: Security boundaries for AI coding",
+      "listing": 5,
+      "language": "yaml",
+      "file": "examples/chapter-15/05-agent-pr-gates.yml",
+      "manuscript_source": "manuscript/20-chapter15-security-boundaries-for-ai-coding.md",
+      "source_start_line": 413,
+      "sha256": "e9ddd1924fc0a5dff8619ce1ab06c57abe5ff5d6f2d4aa932b6036e63ed24f0c"
+    },
+    {
+      "chapter": 16,
+      "chapter_title": "Chapter 16: From vibe coding to governed delivery",
+      "listing": 1,
+      "language": "bash",
+      "file": "examples/chapter-16/01-listing.sh",
+      "manuscript_source": "manuscript/21-chapter16-from-vibe-coding-to-governed-delivery.md",
+      "source_start_line": 177,
+      "sha256": "cecbee4181daca2eb2c758c6905d166d74ac4d9f69aa2bf4d015d50a608a621c"
+    },
+    {
+      "chapter": 16,
+      "chapter_title": "Chapter 16: From vibe coding to governed delivery",
+      "listing": 2,
+      "language": "json",
+      "file": "examples/chapter-16/02-listing.json",
+      "manuscript_source": "manuscript/21-chapter16-from-vibe-coding-to-governed-delivery.md",
+      "source_start_line": 252,
+      "sha256": "9e931483269ae0d21d94f650452ff8bd6dc3fb16e3d288a54e779026d253ebf4"
+    },
+    {
+      "chapter": 18,
+      "chapter_title": "Chapter 18: Policy as code for AI agents",
+      "listing": 1,
+      "language": "rego",
+      "file": "examples/chapter-18/01-listing.rego",
+      "manuscript_source": "manuscript/24-chapter18-policy-as-code.md",
+      "source_start_line": 85,
+      "sha256": "4381e65dccbf8c65213fde00f141c78219841c1bcadd4e6abd2e67583b8363c9"
+    },
+    {
+      "chapter": 18,
+      "chapter_title": "Chapter 18: Policy as code for AI agents",
+      "listing": 2,
+      "language": "rego",
+      "file": "examples/chapter-18/02-listing.rego",
+      "manuscript_source": "manuscript/24-chapter18-policy-as-code.md",
+      "source_start_line": 224,
+      "sha256": "22913c107a413ac07148e964b7e75d5ad22f906443809536b1fb198c9cf501a7"
+    },
+    {
+      "chapter": 18,
+      "chapter_title": "Chapter 18: Policy as code for AI agents",
+      "listing": 3,
+      "language": "cedar",
+      "file": "examples/chapter-18/03-listing.cedar",
+      "manuscript_source": "manuscript/24-chapter18-policy-as-code.md",
+      "source_start_line": 293,
+      "sha256": "66b641101a69db118cb15d72a63c835422dcb75978c4daaa009abf7c7e8e2a19"
+    },
+    {
+      "chapter": 18,
+      "chapter_title": "Chapter 18: Policy as code for AI agents",
+      "listing": 4,
+      "language": "python",
+      "file": "examples/chapter-18/04-mcp_policy_gateway.py",
+      "manuscript_source": "manuscript/24-chapter18-policy-as-code.md",
+      "source_start_line": 339,
+      "sha256": "9c80fe6549f02bac45c9c47a9b72f52f5bb892354c9edb127a0b31460d6e7db4"
+    },
+    {
+      "chapter": 18,
+      "chapter_title": "Chapter 18: Policy as code for AI agents",
+      "listing": 5,
+      "language": "rego",
+      "file": "examples/chapter-18/05-listing.rego",
+      "manuscript_source": "manuscript/24-chapter18-policy-as-code.md",
+      "source_start_line": 427,
+      "sha256": "7e6778173c313046d577711e2f9541a7c4fbfe899bb90e61d050efe29d216586"
+    },
+    {
+      "chapter": 18,
+      "chapter_title": "Chapter 18: Policy as code for AI agents",
+      "listing": 6,
+      "language": "yaml",
+      "file": "examples/chapter-18/06-pii_tools.yaml",
+      "manuscript_source": "manuscript/24-chapter18-policy-as-code.md",
+      "source_start_line": 466,
+      "sha256": "8d2a975827f856ad7f0552ea54990b7578bb019d08ba21a013bf9114920a9fa0"
+    },
+    {
+      "chapter": 18,
+      "chapter_title": "Chapter 18: Policy as code for AI agents",
+      "listing": 7,
+      "language": "json",
+      "file": "examples/chapter-18/07-listing.json",
+      "manuscript_source": "manuscript/24-chapter18-policy-as-code.md",
+      "source_start_line": 480,
+      "sha256": "bd429257b833eb116c1563ab2a19943eedcae69bdba9a8a900893a8a8f181d13"
+    },
+    {
+      "chapter": 19,
+      "chapter_title": "Chapter 19: Incident response for AI systems",
+      "listing": 1,
+      "language": "python",
+      "file": "examples/chapter-19/01-replay.py",
+      "manuscript_source": "manuscript/25-chapter19-incident-response.md",
+      "source_start_line": 135,
+      "sha256": "184231d04fc1a120ebceb3109ae3edcdd04086171b7b66113d66fcc489356348"
+    },
+    {
+      "chapter": 20,
+      "chapter_title": "Chapter 20: Continuous AgentSecOps",
+      "listing": 1,
+      "language": "yaml",
+      "file": "examples/chapter-20/01-agent-build-gates.yml",
+      "manuscript_source": "manuscript/26-chapter20-continuous-agentsecops.md",
+      "source_start_line": 72,
+      "sha256": "8f5476d38907a4efe868d591df2c58a0250309ed7ed2d9703e0081095baa9f4f"
+    },
+    {
+      "chapter": 20,
+      "chapter_title": "Chapter 20: Continuous AgentSecOps",
+      "listing": 2,
+      "language": "yaml",
+      "file": "examples/chapter-20/02-agent-release-attest.yml",
+      "manuscript_source": "manuscript/26-chapter20-continuous-agentsecops.md",
+      "source_start_line": 164,
+      "sha256": "5459f91083340fa15084d05d1f9c8e7c55652758597aa0e10ff88013a55e0b00"
+    },
+    {
+      "chapter": 20,
+      "chapter_title": "Chapter 20: Continuous AgentSecOps",
+      "listing": 3,
+      "language": "python",
+      "file": "examples/chapter-20/03-runtime_loop.py",
+      "manuscript_source": "manuscript/26-chapter20-continuous-agentsecops.md",
+      "source_start_line": 235,
+      "sha256": "af811a94d22f10d929017a4592c20b02b6f021a35544cd2e1adb596205633b12"
+    },
+    {
+      "chapter": 20,
+      "chapter_title": "Chapter 20: Continuous AgentSecOps",
+      "listing": 4,
+      "language": "markdown",
+      "file": "examples/chapter-20/04-listing.md",
+      "manuscript_source": "manuscript/26-chapter20-continuous-agentsecops.md",
+      "source_start_line": 296,
+      "sha256": "5abd6be48c4dc799600807fe25c07cb91cb323057dcbedb214ec8f49fd7ad64a"
+    },
+    {
+      "chapter": 20,
+      "chapter_title": "Chapter 20: Continuous AgentSecOps",
+      "listing": 5,
+      "language": "python",
+      "file": "examples/chapter-20/05-anomaly_responder.py",
+      "manuscript_source": "manuscript/26-chapter20-continuous-agentsecops.md",
+      "source_start_line": 361,
+      "sha256": "7ec75de278613beace4c2becbdd996cfa079cacefece5af3a6b4feda6041104a"
+    },
+    {
+      "chapter": 20,
+      "chapter_title": "Chapter 20: Continuous AgentSecOps",
+      "listing": 6,
+      "language": "python",
+      "file": "examples/chapter-20/06-attacker_indirect_injection.py",
+      "manuscript_source": "manuscript/26-chapter20-continuous-agentsecops.md",
+      "source_start_line": 441,
+      "sha256": "fa02a3922207b2968f588b021b3b39e94fe4f5a9190763917b950d3fa55c1757"
+    },
+    {
+      "chapter": 20,
+      "chapter_title": "Chapter 20: Continuous AgentSecOps",
+      "listing": 7,
+      "language": "yaml",
+      "file": "examples/chapter-20/07-listing.yaml",
+      "manuscript_source": "manuscript/26-chapter20-continuous-agentsecops.md",
+      "source_start_line": 519,
+      "sha256": "1344640f3488d4809ca07609105a03301e3e20dc14df5de11c72be29ff9809b5"
+    }
+  ]
+}

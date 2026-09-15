@@ -1,0 +1,19 @@
+# .github/workflows/aas-stage.yml (snippet)
+  aas:
+    runs-on: ubuntu-latest
+    needs: [evals]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Spin up isolated target
+        run: docker compose -f aas/compose.yaml up -d --wait
+      - name: Run attacker library
+        run: |
+          python -m aas.runner \
+            --target http://localhost:8080 \
+            --contract contracts/sanctions-screening-copilot.v3.2.1.yaml \
+            --threat-library aas/threats/ \
+            --max-attackers 50 \
+            --time-budget-seconds 900 \
+            --report aas/report.json
+      - name: Gate on findings
+        run: python -m aas.gate --report aas/report.json --fail-on critical,high

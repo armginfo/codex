@@ -1,0 +1,89 @@
+# contracts/sanctions-screening-copilot.v3.2.1.yaml
+apiVersion: agent-contract/v1
+kind: AgentContract
+metadata:
+  name: sanctions-screening-copilot
+  version: 3.2.1
+  owner_business: head-sanctions-compliance
+  owner_technical: ai-platform-engineering
+  owner_risk: ops-risk-compliance-tech
+  tier: 4
+
+identity:
+  agent_principal: agent:sanctions-screening-copilot
+  delegation: rfc8693-token-exchange
+  obo_required: true
+  max_token_ttl_seconds: 600
+
+data_scopes:
+  read:
+    - resource: swift-message-queue
+      filter: "case.id == active_case_id"
+    - resource: sanctions-list-service
+      filter: "*"
+    - resource: kyc-store
+      filter: "party.id in active_case_parties"
+    - resource: customer-transaction-history
+      filter: "party.id in active_case_parties AND date >= active_case.opened_at - 90d"
+  write: []
+
+memory:
+  scope: per-officer per-case
+  retention: until_case_closed
+  cross_session: false
+
+tools:
+  - name: search_sanctions_list
+    tier: 1
+    schema_ref: schemas/search_sanctions_list.json
+    allowed_case_states: [open, active, review]
+    rate_limit_per_minute: 60
+
+  - name: get_screening_hit_details
+    tier: 1
+    schema_ref: schemas/get_screening_hit_details.json
+    allowed_case_states: [open, active, review]
+
+  - name: create_case_note
+    tier: 2
+    schema_ref: schemas/create_case_note.json
+    allowed_case_states: [open, active, review]
+    idempotency: required
+    compensation_tool: delete_case_note
+
+  - name: escalate_case
+    tier: 2
+    schema_ref: schemas/escalate_case.json
+    allowed_case_states: [review]
+    idempotency: required
+    compensation_tool: deescalate_case
+
+  - name: release_payment
+    tier: 3
+    schema_ref: schemas/release_payment.json
+    allowed_case_states: [review]
+    sandbox: dedicated_egress_namespace
+    approval:
+      kind: two_person_rule
+      reviewer_role: senior_compliance_officer
+      reviewer_distinct_from: case.handler_id
+      grace_seconds: 60
+    idempotency: required
+    compensation_tool: recall_payment
+    network_origin_required: corporate_vpn_or_step_up
+    daily_cap_per_user_eur: 500000
+
+constraints:
+  max_steps_per_task: 25
+  max_total_cost_usd_per_task: 5.0
+  max_wall_clock_seconds_per_task: 120
+  refuses:
+    - "actions outside the active case"
+    - "release without explicit officer confirmation"
+    - "discussion of other customers"
+  must_cite_sources: true
+
+attestation:
+  signed_by: ai-platform-cosign-key
+  signature_ref: contracts/sanctions-screening-copilot.v3.2.1.yaml.sig
+  build_attestation: oci://artefacts/sanctions-copilot:3.2.1.intoto.jsonl

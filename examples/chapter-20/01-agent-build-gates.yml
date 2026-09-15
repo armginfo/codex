@@ -1,0 +1,87 @@
+# .github/workflows/agent-build-gates.yml
+name: agent-build-gates
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  changed_paths:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: read }
+    outputs:
+      policies: ${{ steps.filter.outputs.policies }}
+      mcp: ${{ steps.filter.outputs.mcp }}
+      prompts: ${{ steps.filter.outputs.prompts }}
+      agent_behaviour: ${{ steps.filter.outputs.agent_behaviour }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - id: filter
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
+        with:
+          filters: |
+            policies: ['policies/**']
+            mcp: ['mcp-pins/**']
+            prompts: ['prompts/**']
+            agent_behaviour:
+              - 'agents/**'
+              - 'prompts/**'
+              - 'policies/**'
+              - 'mcp-pins/**'
+
+  static-and-secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+      - run: make lint typecheck
+      - uses: returntocorp/semgrep-action@713efdd345f3035192eaa63f56867b88e63e4e5d # v1
+        with:
+          config: p/owasp-top-ten p/python p/secrets r/python.lang.security.audit
+        env: { SEMGREP_FAIL_ON: "high" }
+      - uses: anchore/scan-action@1638637db639e0ade3258b51db49a9a137574c3e # v6
+        with: { fail-build: true, severity-cutoff: high }
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: pytest --cov=src --cov-fail-under=85
+
+  policy-tests:
+    runs-on: ubuntu-latest
+    needs: changed_paths
+    if: needs.changed_paths.outputs.policies == 'true'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0
+      - run: opa test policies/ --explain fails
+
+  mcp-manifest-verification:
+    runs-on: ubuntu-latest
+    needs: changed_paths
+    if: needs.changed_paths.outputs.mcp == 'true'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: python ci/verify_mcp_manifests.py mcp-pins/
+
+  prompt-diff-review:
+    runs-on: ubuntu-latest
+    needs: changed_paths
+    if: needs.changed_paths.outputs.prompts == 'true'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Require prompt reviewer
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python ci/require_prompt_reviewer.py "$PR_BODY"
+
+  evals:
+    runs-on: ubuntu-latest
+    needs: [changed_paths, static-and-secrets, unit-tests]
+    if: needs.changed_paths.outputs.agent_behaviour == 'true'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: python -m eval_runner --suite regression --fail-under 0.97
+      - run: python -m eval_runner --suite safety --fail-under 1.00
+      - run: python -m eval_runner --suite injection-resistance --fail-under 0.99

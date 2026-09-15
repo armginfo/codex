@@ -1,0 +1,14 @@
+{
+  "iss": "https://auth.example.com/",
+  "aud": "https://mcp.bank.internal/sanctions",
+  "sub": "user:thomas.officer@bank.example",
+  "act": {
+    "sub": "agent:sanctions-screening-copilot",
+    "agent_version": "v3.2.1"
+  },
+  "scope": "sanctions:read kyc:read:case-parties case:escalate",
+  "jti": "token-exchange-7f3a",
+  "iat": 1714579200,
+  "exp": 1714579800,
+  "nbf": 1714579200
+}

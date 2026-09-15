@@ -1,0 +1,13 @@
+{
+  "ts": "2026-05-06T14:32:11.428Z",
+  "user_id": "thomas.officer@bank.example",
+  "agent_id": "sanctions-screening-copilot",
+  "agent_version": "v3.2.1",
+  "task_id": "case-2026-05-06-3a91",
+  "tool": "get_customer",
+  "decision": "deny",
+  "reason": "PII tool blocked: session not on corporate VPN, no step-up",
+  "policy_bundle_version": "agent-tools-2026-05-04-r1",
+  "session": {"network_origin": "external", "ip_country": "DE"},
+  "latency_ms": 4
+}

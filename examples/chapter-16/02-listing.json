@@ -1,0 +1,11 @@
+{
+  "owner": "team-or-person-id",
+  "trust_boundaries": ["browser to API", "API to model provider"],
+  "attack_surfaces": ["user input", "retrieved documents", "dependencies"],
+  "controls": [
+    {"surface": "user input", "control": "schema validation", "evidence": "tests/test_input.py"},
+    {"surface": "retrieved documents", "control": "quarantine", "evidence": "evals/injection.yaml"}
+  ],
+  "worst_case": "Describe the maximum credible impact",
+  "residual_risks": ["State each accepted or deferred risk and its owner"]
+}

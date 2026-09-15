@@ -1,0 +1,13 @@
+HSM / Cloud KMS
+   │  (KEKs, FIPS 140-2 Level 3, never exported)
+   ▼
+Secrets Vault (HashiCorp Vault, AWS Secrets Manager, ...)
+   │  (DEKs wrapped by KEKs; secrets encrypted by DEKs)
+   ▼
+Agent Runtime (workload identity authenticated to vault)
+   │  (in-process cache, short TTL, no disk persistence)
+   ▼
+Tool Wrapper (uses secret for one call, then drops the reference)
+   │
+   ▼
+Downstream system (sanctions API, payment system, KYC store)

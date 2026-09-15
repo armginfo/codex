@@ -1,0 +1,64 @@
+# .github/workflows/agent-pr-gates.yml
+name: agent-pr-gates
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { fetch-depth: 0 }
+
+      - name: Detect changed paths
+        id: changes
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
+        with:
+          filters: |
+            agents:
+              - 'agents/**'
+
+      - name: Detect secrets in diff and history
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        with: { config-path: .gitleaks.toml }
+
+      - name: Lint and format
+        run: make lint
+
+      - name: Type check
+        run: make typecheck
+
+      - name: Unit tests with coverage threshold
+        run: pytest --cov=src --cov-fail-under=85
+
+      - name: Static application security (SAST)
+        uses: returntocorp/semgrep-action@713efdd345f3035192eaa63f56867b88e63e4e5d # v1
+        with:
+          config: >-
+            p/owasp-top-ten p/python p/typescript p/secrets
+            r/python.lang.security.audit
+        # Fail the gate on any High or Critical finding.
+        env: { SEMGREP_FAIL_ON: "high" }
+
+      - name: Software composition analysis (SCA)
+        uses: anchore/scan-action@1638637db639e0ade3258b51db49a9a137574c3e # v6
+        with:
+          path: "."
+          fail-build: true
+          severity-cutoff: high
+
+      - name: License scan
+        run: scancode --license-clarity-score --json licenses.json src/ && \
+             python ci/check_license_compatibility.py licenses.json
+
+      - name: PR description completeness
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python ci/check_pr_template.py "$PR_BODY"
+
+      - name: Eval suite for agent-relevant code
+        if: steps.changes.outputs.agents == 'true'
+        run: python -m eval_runner --suite regression --fail-under 0.97

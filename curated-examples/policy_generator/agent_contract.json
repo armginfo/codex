@@ -1,0 +1,18 @@
+{
+  "agent": "sanctions-copilot",
+  "version": "1.0.0",
+  "tools": [
+    {
+      "name": "search_cases",
+      "allowed_case_states": ["open", "active", "review"]
+    },
+    {
+      "name": "get_case",
+      "allowed_case_states": ["open", "active", "review"]
+    },
+    {
+      "name": "escalate_case",
+      "allowed_case_states": ["review"]
+    }
+  ]
+}

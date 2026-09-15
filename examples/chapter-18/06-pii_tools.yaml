@@ -1,0 +1,7 @@
+# pii_tools.yaml: classification managed by the security team
+pii_tools:
+  - get_customer
+  - get_screening_hit_details
+  - get_customer_transaction_history
+  - search_kyc_records
+  - read_employee_record
