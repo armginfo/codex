@@ -14,6 +14,8 @@
   border: 2px solid #d1d5db;
   border-radius: 6px;
   outline: none;
+  color: #1a1a1a;
+  caret-color: currentColor;
   background: #fff;
   transition: border-color 0.15s;
 }
