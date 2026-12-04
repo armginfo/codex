@@ -1,4 +1,5 @@
 import os, sqlite3, secrets, hmac
+import hashlib
 import json
 from datetime import date, datetime, timedelta, timezone
 from uuid import UUID, uuid4
@@ -35,6 +36,7 @@ def init_db():
     CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), address TEXT NOT NULL, total INTEGER NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS order_items(id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES orders(id), name TEXT NOT NULL, price INTEGER NOT NULL, quantity INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS bookings(ref TEXT PRIMARY KEY, customer TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, start TEXT NOT NULL, finish TEXT NOT NULL, qty INTEGER NOT NULL, total INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS recovery_keys(email TEXT PRIMARY KEY,digest TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY);
     """)
     if not db().execute("SELECT 1 FROM settings WHERE key='seeded'").fetchone():
@@ -74,7 +76,11 @@ def load_user():
         session['csrf'] = secrets.token_hex(32)
     if request.method == 'POST' and not hmac.compare_digest(session['csrf'], request.form.get('csrf','')):
         abort(400)
-    g.user = db().execute('SELECT id,email,admin FROM users WHERE id=?',(session.get('uid'),)).fetchone()
+    g.user = db().execute('SELECT id,email,admin,password FROM users WHERE id=?',(session.get('uid'),)).fetchone()
+    if g.user and session.get('credential') != hashlib.sha256(g.user['password'].encode()).hexdigest():
+        session.clear()
+        return redirect(url_for('login'))
+
 
 @app.context_processor
 def context():
@@ -113,6 +119,50 @@ def product(pid):
     if not p: abort(404)
     return render_template('product.html',p=p)
 
+def new_recovery_code(email):
+    code = secrets.token_hex(16)
+    digest = hashlib.sha256(code.encode()).hexdigest()
+    db().execute('INSERT OR REPLACE INTO recovery_keys VALUES(?,?)', (email,digest))
+    return code
+
+
+def show_code(code):
+    return render_template('auth.html', mode='code', code=code), 200, {'Cache-Control':'no-store'}
+
+
+@app.route('/recovery', methods=['GET','POST'])
+@protected()
+def recovery():
+    if request.method == 'POST':
+        if check_password_hash(g.user['password'],request.form.get('password','')):
+            with db():
+                code = new_recovery_code(g.user['email'])
+            return show_code(code)
+        flash('Check your current password and try again.')
+    return render_template('auth.html', mode='recovery')
+
+
+@app.route('/forgot-password', methods=['GET','POST'])
+def forgot_password():
+    if request.method == 'POST':
+        email=request.form.get('email','').strip().lower()
+        code=request.form.get('code','').strip().lower()
+        password=request.form.get('password','')
+        if not 8 <= len(password) <= 256:
+            flash('Choose a new password of 8–256 characters.')
+        else:
+            digest=hashlib.sha256(code.encode()).hexdigest()
+            with db() as conn:
+                used=conn.execute('DELETE FROM recovery_keys WHERE email=? AND digest=?',(email,digest))
+                if used.rowcount:
+                    conn.execute('UPDATE users SET password=? WHERE email=?',(generate_password_hash(password),email))
+                    next_code=new_recovery_code(email)
+                    session.pop('uid',None)
+                    return show_code(next_code)
+            flash('Check the email and recovery code and try again.')
+    return render_template('auth.html', mode='reset')
+
+
 @app.route('/register', methods=['GET','POST'])
 def register():
     if request.method=='POST':
@@ -123,9 +173,9 @@ def register():
         else:
             try:
                 db().execute('INSERT INTO users(email,password) VALUES(?,?)',(email,generate_password_hash(password)))
+                code = new_recovery_code(email)
                 db().commit()
-                flash('Account created. Please log in.')
-                return redirect(url_for('login'))
+                return show_code(code)
             except sqlite3.IntegrityError:
                 flash('Email already registered.')
     return render_template('auth.html',register=True)
@@ -138,6 +188,7 @@ def login():
             cart=session.get('cart',{})
             session.clear()
             session['uid']=user['id']
+            session['credential']=hashlib.sha256(user['password'].encode()).hexdigest()
             session['cart']=cart
             return redirect(url_for('home'))
         flash('Invalid email or password.')

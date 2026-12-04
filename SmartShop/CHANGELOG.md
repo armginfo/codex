@@ -1,5 +1,10 @@
 # SmartShop changelog
 
+## 1.1.0 — 2026-12-04
+
+- Add account creation and password recovery links to the login form.
+- Issue a single-use recovery code at signup and after reset. Existing users can generate a replacement by confirming their password.
+
 ## 1.0.0 — 2026-12-04
 
 First versioned baseline for the SmartShop demo on `codex1`.

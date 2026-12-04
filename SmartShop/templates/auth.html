@@ -1,1 +1,16 @@
-{% extends 'base.html' %}{% block body %}<section class="panel narrow"><h1>{{'Create account' if register else 'Login'}}</h1><form method="post"><input type="hidden" name="csrf" value="{{csrf}}"><label>Email<input type="email" name="email" required></label><label>Password<input type="password" name="password" {% if register %}minlength="8"{% endif %} required></label><button>{{'Register' if register else 'Login'}}</button></form></section>{% endblock %}
+{% extends 'base.html' %}
+{% block body %}
+<section class="panel narrow">
+{% if mode == 'code' %}
+<h1>Save your recovery code</h1><p>Store this code in your password manager. Use it with your email if you forget your password. Each new code replaces the previous one.</p>
+<p><code style="overflow-wrap:anywhere">{{code}}</code></p><a class="button" href="{{ '/login' if not g.user else '/' }}">Continue</a>
+{% else %}
+<h1>{{ 'Reset password' if mode=='reset' else 'Get a recovery code' if mode=='recovery' else 'Create account' if register else 'Login' }}</h1>
+{% if mode=='reset' %}<p>Enter the recovery code you saved and choose a new password.</p>{% elif mode=='recovery' %}<p>Confirm your current password to generate a new code.</p>{% endif %}
+<form method="post"><input type="hidden" name="csrf" value="{{csrf}}">
+{% if mode!='recovery' %}<label>Email<input type="email" name="email" autocomplete="username" required></label>{% endif %}
+{% if mode=='reset' %}<label>Recovery code<input name="code" required autocomplete="off" spellcheck="false"></label>{% endif %}
+<label>{{ 'New password' if mode=='reset' else 'Current password' if mode=='recovery' else 'Password' }}<input type="password" name="password" autocomplete="{{ 'new-password' if register or mode=='reset' else 'current-password' }}" {% if register or mode=='reset' %}minlength="8" maxlength="256"{% endif %} required></label>
+<button>{{ 'Reset password' if mode=='reset' else 'Generate recovery code' if mode=='recovery' else 'Register' if register else 'Login' }}</button></form>
+{% if not mode and not register %}<p><a href="/forgot-password">Forgot password?</a></p><p>New to SmartShop? <a href="/register">Create account</a></p>{% elif mode!='recovery' %}<p><a href="/login">Back to login</a></p>{% endif %}
+{% endif %}</section>{% endblock %}

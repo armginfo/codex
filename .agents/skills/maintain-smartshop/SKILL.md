@@ -85,8 +85,8 @@ def check(directory):
     html = submit(f"/cart/update/{pid}", html, quantity="2")
     assert total in html
     account = dict(email="shopper@example.test", password=secrets.token_urlsafe(18))
-    html = submit("/register", page("/register", "Register"), **account)
-    submit("/login", html, **account)
+    submit("/register", page("/register", "Register"), **account)
+    submit("/login", page("/login", "Login"), **account)
     html = submit("/checkout", page("/checkout", total), address="Demo address")
     assert name in html and total in html
     page("/orders", total)

@@ -78,6 +78,7 @@ async function handle(req,env){
  const url=new URL(req.url), path=url.pathname, db=env.DB;
  if(!ready) ready=db.batch([
  'CREATE TABLE IF NOT EXISTS bookings(ref TEXT PRIMARY KEY, customer TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, start TEXT NOT NULL, finish TEXT NOT NULL, qty INTEGER NOT NULL, total INTEGER NOT NULL)',
+ 'CREATE TABLE IF NOT EXISTS recovery_keys(email TEXT PRIMARY KEY,digest TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS accounts(email TEXT PRIMARY KEY,salt TEXT NOT NULL,hash TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS visits(id TEXT PRIMARY KEY,email TEXT)',
  'CREATE TABLE IF NOT EXISTS basket(id TEXT,pid INTEGER,qty INTEGER,PRIMARY KEY(id,pid))',
@@ -92,7 +93,7 @@ async function handle(req,env){
  const rows=(await db.prepare('SELECT pid,qty FROM basket WHERE id=? ORDER BY pid').bind(sid).all()).results;
  const items=rows.map(r=>({...products.find(p=>p.id===r.pid),qty:r.qty}));
  const count=items.reduce((n,i)=>n+i.qty,0), total=items.reduce((n,i)=>n+i.qty*i.price,0);
- const page=(body,status=200)=>reply(new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SmartShop</title><style>'+css+'</style><header><nav><a class="brand" href="/">SmartShop<span>●</span></a><a href="/">Shop</a><a href="/hotels">Hotels</a><a href="/flights">Flights</a><a href="/cart">Cart ('+count+')</a>'+(session.email?'<a href="/orders">Orders</a><a href="/bookings">My bookings</a>'+button('/logout','Logout'):'<a href="/login">Login</a><a href="/register">Register</a>')+'</nav></header><main class="container">'+body+'</main><footer>SmartShop · Demo store</footer></html>',{status,headers:{'content-type':'text/html; charset=utf-8'}}));
+ const page=(body,status=200)=>reply(new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SmartShop</title><style>'+css+'</style><header><nav><a class="brand" href="/">SmartShop<span>●</span></a><a href="/">Shop</a><a href="/hotels">Hotels</a><a href="/flights">Flights</a><a href="/cart">Cart ('+count+')</a>'+(session.email?'<a href="/orders">Orders</a><a href="/bookings">My bookings</a><a href="/recovery">Recovery code</a>'+button('/logout','Logout'):'<a href="/login">Login</a><a href="/register">Register</a>')+'</nav></header><main class="container">'+body+'</main><footer>SmartShop · Demo store</footer></html>',{status,headers:{'content-type':'text/html; charset=utf-8'}}));
  if(path==='/bookings'){
    if(!session.email)return reply(redirect('/login'));
    const {results}=await db.prepare('SELECT * FROM bookings WHERE customer=? ORDER BY rowid DESC').bind(session.email).all();
@@ -130,10 +131,38 @@ async function handle(req,env){
    }
    return page(`<h1>${hotel?'Hotel stays':'One-way flights'}</h1><p>Explore sample ${hotel?'stays':'routes'} and review the full price before booking. All reservations are simulated.</p>`+form+(invalid?'<p role="alert">Select a listed option, a current or future date, and 1–9 rooms or passengers. Hotel stays must be 1–30 nights.</p>':'')+review,invalid?400:200);
  }
+ const digestCode=async code=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)));
+ const freshCode=()=>hex(crypto.getRandomValues(new Uint8Array(16)));
+ const showCode=code=>page('<section class="panel narrow"><h1>Save your recovery code</h1><p>Store this code in your password manager. Use it with your email if you forget your password. Each new code replaces the previous one.</p><p><code style="overflow-wrap:anywhere">'+code+'</code></p><a class="button" href="'+(session.email?'/':'/login')+'">Continue</a></section>');
  let notice='';
  if(req.method==='POST'){
    if(req.headers.get('Origin')!==url.origin)return page('Invalid request origin.',403);
    const f=await req.formData(), val=k=>String(f.get(k)||'').trim();
+   if(path==='/forgot-password'){
+     const email=val('email').toLowerCase(),digest=await digestCode(val('code').toLowerCase());
+     const password=String(f.get('password')||'');
+     if(password.length<8||password.length>256)notice='Choose a new password of 8–256 characters.';
+     else if(await db.prepare('SELECT email FROM recovery_keys WHERE email=? AND digest=?').bind(email,digest).first()){
+       const salt=crypto.randomUUID(),hash=await passwordHash(password,salt),code=freshCode();
+       const condition='EXISTS(SELECT 1 FROM recovery_keys WHERE email=? AND digest=?)';
+       const result=await db.batch([
+         db.prepare('UPDATE accounts SET salt=?,hash=? WHERE email=? AND '+condition).bind(salt,hash,email,email,digest),
+         db.prepare('DELETE FROM visits WHERE email=? AND '+condition).bind(email,email,digest),
+         db.prepare('UPDATE recovery_keys SET digest=? WHERE email=? AND digest=?').bind(await digestCode(code),email,digest)]);
+       if(result[0].meta.changes)return showCode(code);
+     }
+     if(!notice)notice='Check the email and recovery code and try again.';
+   }
+   if(path==='/recovery'){
+     if(!session.email)return reply(redirect('/login'));
+     const user=await db.prepare('SELECT * FROM accounts WHERE email=?').bind(session.email).first();
+     if(user && await passwordHash(String(f.get('password')||''),user.salt)===user.hash){
+       const code=freshCode();
+       const result=await db.prepare('INSERT OR REPLACE INTO recovery_keys SELECT email,? FROM accounts WHERE email=? AND hash=?').bind(await digestCode(code),session.email,user.hash).run();
+       if(result.meta.changes)return showCode(code);
+     }
+     notice='Check your current password and try again.';
+   }
    const pid=Number(val('pid'));
    if(path==='/cart/add'||path==='/cart/update'){
      if(!products.some(p=>p.id===pid))return page('Product unavailable.',404);
@@ -151,8 +180,14 @@ async function handle(req,env){
      if(!/^[^\s@]+@[^\s@]+$/.test(email)||email.length>254||password.length<8||password.length>256)notice='Enter a valid email and a password of 8–256 characters.';
      else if(path==='/register'){
        const salt=crypto.randomUUID(),hash=await passwordHash(password,salt);
-       const result=await db.prepare('INSERT OR IGNORE INTO accounts VALUES(?,?,?)').bind(email,salt,hash).run();
-       if(result.meta.changes)return reply(redirect('/login?registered=1'));
+       const code=freshCode();
+       try {
+         await db.batch([db.prepare('INSERT INTO accounts VALUES(?,?,?)').bind(email,salt,hash),
+           db.prepare('INSERT INTO recovery_keys VALUES(?,?)').bind(email,await digestCode(code))]);
+         return showCode(code);
+       } catch(error) {
+         if(!await db.prepare('SELECT email FROM accounts WHERE email=?').bind(email).first())throw error;
+       }
        notice='Email already registered.';
      }else{
        const user=await db.prepare('SELECT * FROM accounts WHERE email=?').bind(email).first();
@@ -186,9 +221,16 @@ async function handle(req,env){
    const p=products.find(p=>path==='/product/'+p.id);
    if(p)return page('<article class="panel"><div class="art">'+p.image+'</div><h1>'+p.name+'</h1><p>'+p.description+'</p><p class="price">'+money(p.price)+'</p>'+add(p)+'</article>');
  }
+ if(path==='/forgot-password'||path==='/recovery'){
+   const reset=path==='/forgot-password';
+   if(!reset&&!session.email)return reply(redirect('/login'));
+   const title=reset?'Reset password':'Get a recovery code';
+   const fields=reset?'<label>Email<input name="email" type="email" autocomplete="username" required></label><label>Recovery code<input name="code" autocomplete="off" spellcheck="false" required></label><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label>':'<label>Current password<input type="password" name="password" autocomplete="current-password" required></label>';
+   return page('<section class="panel narrow"><h1>'+title+'</h1><p>'+(reset?'Enter the recovery code you saved and choose a new password.':'Confirm your current password to generate a new code.')+'</p>'+notice+button(path,reset?title:'Generate recovery code',fields)+'<p><a href="/login">Back to login</a></p></section>');
+ }
  if(path==='/login'||path==='/register'){
    const title=path==='/login'?'Login':'Register';
-   return page('<section class="panel narrow"><h1>'+title+'</h1>'+(notice|| (url.searchParams.has('registered')?'Account created. Please log in.':''))+button(path,title,'<label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="8" maxlength="256" required></label>')+'</section>');
+   return page('<section class="panel narrow"><h1>'+title+'</h1>'+(notice|| (url.searchParams.has('registered')?'Account created. Please log in.':''))+button(path,title,'<label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="8" maxlength="256" required></label>')+(path==='/login'?'<p><a href="/forgot-password">Forgot password?</a></p><p>New to SmartShop? <a href="/register">Create account</a></p>':'<p><a href="/login">Back to login</a></p>')+'</section>');
  }
  if(path==='/cart')return page('<h1>Shopping cart</h1>'+(items.map(i=>'<article class="panel"><h3>'+i.name+'</h3><p>'+money(i.price)+' each · '+money(i.price*i.qty)+'</p>'+button('/cart/update','Update',input('pid',i.id)+'<input type="number" aria-label="Quantity" min="0" max="99" name="quantity" value="'+i.qty+'">')+button('/cart/update','Remove',input('pid',i.id)+input('quantity',0))+'</article>').join('')||'Your cart is empty.')+(count?'<h2>Total '+money(total)+'</h2><a class="button" href="/checkout">Checkout</a>':''));
  if(['/orders','/checkout'].includes(path)&&!session.email)return reply(redirect('/login'));
