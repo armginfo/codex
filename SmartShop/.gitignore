@@ -1,0 +1,4 @@
+.venv/
+shop.db
+.secret
+__pycache__/

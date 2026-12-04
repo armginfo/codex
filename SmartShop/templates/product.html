@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block body %}<article class="panel"><div class="art">{{p.image or '📦'}}</div><h1>{{p.name}}</h1><p>{{p.category}}</p><p>{{p.description}}</p><p class="price">{{p.price|money}}</p><form method="post" action="{{url_for('add',pid=p.id)}}"><input type="hidden" name="csrf" value="{{csrf}}"><button>Add to cart</button></form></article>{% endblock %}
