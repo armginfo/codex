@@ -27,7 +27,7 @@
 }
 .travel-actions a:hover { background: #ffe3af; text-decoration: underline; }
 .travel-actions a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-select optgroup[label="Travel services"] { color: #104648; background: #e1f5ee; }
+select[name=category], select[name=category] option { color: #172535; background-color: #fff; color-scheme: light; }
 @media (max-width: 520px) {
   .travel-links { padding: 18px; }
   .travel-actions { width: 100%; }
