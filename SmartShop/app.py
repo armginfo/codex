@@ -100,6 +100,9 @@ def protected(admin=False):
 def home():
     q = request.args.get('q','').strip()
     category = request.args.get('category','')
+    service_paths = {'travel:hotels': '/hotels', 'travel:flights': '/flights'}
+    if category in service_paths:
+        return redirect(service_paths[category])
     products = db().execute('SELECT * FROM products WHERE (name LIKE ? OR description LIKE ?) AND (? = "" OR category=?) ORDER BY id DESC', ('%'+q+'%','%'+q+'%',category,category)).fetchall()
     categories = db().execute('SELECT DISTINCT category FROM products ORDER BY category').fetchall()
     return render_template('index.html', products=products, categories=categories, q=q, category=category)
