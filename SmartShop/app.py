@@ -1,4 +1,7 @@
 import os, sqlite3, secrets, hmac
+import json
+from datetime import date, datetime, timedelta, timezone
+from uuid import UUID, uuid4
 from pathlib import Path
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, flash, g, abort
@@ -31,6 +34,7 @@ def init_db():
     CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, price INTEGER NOT NULL CHECK(price>=0), image TEXT NOT NULL DEFAULT '');
     CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), address TEXT NOT NULL, total INTEGER NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS order_items(id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES orders(id), name TEXT NOT NULL, price INTEGER NOT NULL, quantity INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS bookings(ref TEXT PRIMARY KEY, customer TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, start TEXT NOT NULL, finish TEXT NOT NULL, qty INTEGER NOT NULL, total INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY);
     """)
     if not db().execute("SELECT 1 FROM settings WHERE key='seeded'").fetchone():
@@ -233,6 +237,55 @@ def delete(pid):
     db().execute('DELETE FROM products WHERE id=?',(pid,))
     db().commit()
     return redirect(url_for('admin'))
+
+TRAVEL = json.loads(Path(__file__).with_name('travel.json').read_text())
+
+
+@app.route('/hotels', methods=['GET', 'POST'])
+@app.route('/flights', methods=['GET', 'POST'])
+def travel():
+    kind = request.path.strip('/')
+    hotel = kind == 'hotels'
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+    values = request.form if request.method == 'POST' else request.args
+    quote, error = None, None
+    if values:
+        try:
+            offer = next(p for p in TRAVEL[kind] if p['id'] == values.get('offer'))
+            start = date.fromisoformat(values.get('start', ''))
+            finish = date.fromisoformat(values.get('finish', '')) if hotel else None
+            nights = (finish-start).days if hotel else 1
+            qty = int(values.get('qty', ''))
+            if start < today or not 1 <= nights <= 30 or not 1 <= qty <= 9:
+                raise ValueError
+            quote = dict(name=offer['name'], start=start.isoformat(),
+                         finish=finish.isoformat() if hotel else '', qty=qty,
+                         nights=nights, total=offer['price'] * qty * nights)
+        except (ValueError, StopIteration):
+            error = 'Select a listed option, a current or future date, and 1–9 rooms or passengers. Hotel stays must be 1–30 nights.'
+    if request.method == 'POST' and quote:
+        if not g.user:
+            return redirect(url_for('login'))
+        try:
+            ref = str(UUID(values.get('ref', '')))
+        except ValueError:
+            abort(400)
+        with db() as conn:
+            conn.execute('INSERT OR IGNORE INTO bookings VALUES(?,?,?,?,?,?,?,?)',
+                         (ref, g.user['email'], kind, quote['name'], quote['start'],
+                          quote['finish'], quote['qty'], quote['total']))
+        return redirect(url_for('bookings'), code=303)
+    return render_template('travel.html', hotel=hotel, offers=TRAVEL[kind], today=today,
+                           values=values, quote=quote, error=error, ref=str(uuid4())), 400 if error else 200
+
+
+@app.get('/bookings')
+@protected()
+def bookings():
+    history = db().execute('SELECT * FROM bookings WHERE customer=? ORDER BY rowid DESC',
+                           (g.user['email'],)).fetchall()
+    return render_template('travel.html', history=history)
+
 
 with app.app_context():
     init_db()

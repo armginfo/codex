@@ -49,6 +49,19 @@ const products = [
   }
 ];
 const css = "*{box-sizing:border-box}body{margin:0;background:#f2f4f6;color:#182331;font:16px system-ui,sans-serif}header{background:#172535;color:white}nav{max-width:1100px;margin:auto;padding:16px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}nav a{color:white;text-decoration:none}nav .brand{font-size:25px;font-weight:800;margin-right:auto}nav .brand span{color:#ffbd55}nav form{margin:0}main.container{max-width:1100px;margin:24px auto;padding:0 18px;min-height:75vh}h1,h2,h3{line-height:1.25}h2{margin:24px 0 14px}h3{font-size:18px}a{color:#145a80}button,.button{display:inline-block;background:#ffbf59;color:#172535;border:0;border-radius:7px;padding:10px 16px;font:inherit;font-weight:650;cursor:pointer;text-decoration:none}button:hover,.button:hover{background:#efaa37}input,select,textarea{font:inherit;padding:10px;border:1px solid #c7cfd6;border-radius:6px;background:white;min-width:0}label{display:block;margin:14px 0}label input,label textarea{display:block;width:100%;margin-top:6px}textarea{min-height:90px}.hero{background:#dce9f0;padding:32px;border-radius:14px}.hero h1{font-size:clamp(24px,4vw,40px)}.search{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.search input{flex:1;min-width:100px}.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.products article,.panel{background:white;border:1px solid #dce1e6;padding:18px;border-radius:12px}.panel{margin:12px 0}.art{display:grid;place-items:center;background:#eef2f6;border-radius:8px;min-height:145px;font-size:65px;text-decoration:none;margin-bottom:14px}.products small{color:#5d6875}.price{font-size:20px;font-weight:750}.narrow{max-width:520px;margin:25px auto}.notice{background:#e4f0e5;padding:12px;border-radius:8px}footer{text-align:center;padding:24px;color:#52616f}\n";
+const travelOffers = {
+  "hotels": [
+    {"id":"blr-garden","name":"Garden Court · Bengaluru","price":320000},
+    {"id":"goa-palm","name":"Palm House · Goa","price":450000},
+    {"id":"jai-court","name":"Courtyard Stay · Jaipur","price":280000}
+  ],
+  "flights": [
+    {"id":"del-blr","name":"Delhi → Bengaluru · 08:10–11:00 IST","price":520000},
+    {"id":"bom-goi","name":"Mumbai → Goa · 10:30–11:45 IST","price":360000},
+    {"id":"blr-del","name":"Bengaluru → Delhi · 17:20–20:10 IST","price":550000}
+  ]
+}
+;
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = p => '₹'+(p/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const input = (name,value) => '<input type="hidden" name="'+name+'" value="'+esc(value)+'">';
@@ -64,6 +77,7 @@ let ready;
 async function handle(req,env){
  const url=new URL(req.url), path=url.pathname, db=env.DB;
  if(!ready) ready=db.batch([
+ 'CREATE TABLE IF NOT EXISTS bookings(ref TEXT PRIMARY KEY, customer TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, start TEXT NOT NULL, finish TEXT NOT NULL, qty INTEGER NOT NULL, total INTEGER NOT NULL)',
  'CREATE TABLE IF NOT EXISTS accounts(email TEXT PRIMARY KEY,salt TEXT NOT NULL,hash TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS visits(id TEXT PRIMARY KEY,email TEXT)',
  'CREATE TABLE IF NOT EXISTS basket(id TEXT,pid INTEGER,qty INTEGER,PRIMARY KEY(id,pid))',
@@ -78,7 +92,44 @@ async function handle(req,env){
  const rows=(await db.prepare('SELECT pid,qty FROM basket WHERE id=? ORDER BY pid').bind(sid).all()).results;
  const items=rows.map(r=>({...products.find(p=>p.id===r.pid),qty:r.qty}));
  const count=items.reduce((n,i)=>n+i.qty,0), total=items.reduce((n,i)=>n+i.qty*i.price,0);
- const page=(body,status=200)=>reply(new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SmartShop</title><style>'+css+'</style><header><nav><a class="brand" href="/">SmartShop<span>●</span></a><a href="/">Shop</a><a href="/cart">Cart ('+count+')</a>'+(session.email?'<a href="/orders">Orders</a>'+button('/logout','Logout'):'<a href="/login">Login</a><a href="/register">Register</a>')+'</nav></header><main class="container">'+body+'</main><footer>SmartShop · Demo store</footer></html>',{status,headers:{'content-type':'text/html; charset=utf-8'}}));
+ const page=(body,status=200)=>reply(new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SmartShop</title><style>'+css+'</style><header><nav><a class="brand" href="/">SmartShop<span>●</span></a><a href="/">Shop</a><a href="/hotels">Hotels</a><a href="/flights">Flights</a><a href="/cart">Cart ('+count+')</a>'+(session.email?'<a href="/orders">Orders</a><a href="/bookings">My bookings</a>'+button('/logout','Logout'):'<a href="/login">Login</a><a href="/register">Register</a>')+'</nav></header><main class="container">'+body+'</main><footer>SmartShop · Demo store</footer></html>',{status,headers:{'content-type':'text/html; charset=utf-8'}}));
+ if(path==='/bookings'){
+   if(!session.email)return reply(redirect('/login'));
+   const {results}=await db.prepare('SELECT * FROM bookings WHERE customer=? ORDER BY rowid DESC').bind(session.email).all();
+   return page('<h1>My bookings</h1>'+ (results.map(b=>`<article class="panel"><h2>${esc(b.name)}</h2><p>Booking ${esc(b.ref)} · Confirmed (demo)</p><p>${esc(b.start)}${b.finish?' to '+esc(b.finish):''} · ${b.qty} ${b.kind==='hotels'?'room(s)':'passenger(s)'}</p><strong>${money(b.total)}</strong></article>`).join('')||'<p>You have no travel bookings yet.</p>'));
+ }
+ if(path==='/hotels'||path==='/flights'){
+   const post=req.method==='POST';
+   if(post && req.headers.get('Origin')!==url.origin)return page('Invalid request origin.',403);
+   const values=post?await req.formData():url.searchParams;
+   const value=k=>String(values.get(k)??'');
+   const kind=path.slice(1), hotel=kind==='hotels', offers=travelOffers[kind];
+   const today=new Date(Date.now()+330*60000).toISOString().slice(0,10);
+   const offer=offers.find(p=>p.id===value('offer'));
+   const start=value('start'),finish=hotel?value('finish'):'',qty=Number(value('qty'));
+   const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+   const nights=hotel?(Date.parse(finish)-Date.parse(start))/86400000:1;
+   const valid=offer&&validDate(start)&&start>=today&&(!hotel||validDate(finish))&&nights>=1&&nights<=30&&Number.isInteger(qty)&&qty>=1&&qty<=9;
+   const unit=hotel?'room(s)':'passenger(s)';
+   const total=valid?offer.price*nights*qty:0;
+   if(post&&valid){
+     if(!session.email)return reply(redirect('/login'));
+     const ref=value('ref');
+     if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(ref))return page('Invalid booking reference.',400);
+     await db.prepare('INSERT OR IGNORE INTO bookings VALUES(?,?,?,?,?,?,?,?)').bind(ref,session.email,kind,offer.name,start,finish,qty,total).run();
+     return reply(redirect('/bookings'));
+   }
+   const invalid=(post||url.search.length>1)&&!valid;
+   const select=offers.map(p=>`<option value="${p.id}" ${offer===p?'selected':''}>${esc(p.name)} · ${money(p.price)} / ${hotel?'room-night':'passenger'}</option>`).join('');
+   const dateField=(label,key)=>`<label>${label}<input type="date" name="${key}" min="${today}" value="${esc(value(key))}" required></label>`;
+   const form=`<form class="panel narrow" method="get"><label>${hotel?'Hotel':'Flight'}<select name="offer">${select}</select></label>${dateField(hotel?'Check-in':'Departure date','start')}${hotel?dateField('Check-out','finish'):''}<label>${hotel?'Rooms':'Passengers'}<input type="number" name="qty" min="1" max="9" value="${esc(value('qty')||'1')}" required></label><button>Review price</button></form>`;
+   let review='';
+   if(valid){
+     const fields=['offer','start','finish','qty'].map(k=>input(k,value(k))).join('')+input('ref',crypto.randomUUID());
+     review=`<section class="panel narrow"><h2>Review booking</h2><p>${esc(offer.name)} · ${start}${hotel?' to '+finish:''}</p><p>${qty} ${unit}${hotel?' × '+nights+' night(s)':''}</p><h3>Total ${money(total)}</h3>${session.email?button(path,'Confirm demo booking',fields):'<a href="/login">Log in to book</a>'}</section>`;
+   }
+   return page(`<h1>${hotel?'Hotel stays':'One-way flights'}</h1><p>Explore sample ${hotel?'stays':'routes'} and review the full price before booking. All reservations are simulated.</p>`+form+(invalid?'<p role="alert">Select a listed option, a current or future date, and 1–9 rooms or passengers. Hotel stays must be 1–30 nights.</p>':'')+review,invalid?400:200);
+ }
  let notice='';
  if(req.method==='POST'){
    if(req.headers.get('Origin')!==url.origin)return page('Invalid request origin.',403);

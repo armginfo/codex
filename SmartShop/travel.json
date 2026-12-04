@@ -1,0 +1,12 @@
+{
+  "hotels": [
+    {"id":"blr-garden","name":"Garden Court · Bengaluru","price":320000},
+    {"id":"goa-palm","name":"Palm House · Goa","price":450000},
+    {"id":"jai-court","name":"Courtyard Stay · Jaipur","price":280000}
+  ],
+  "flights": [
+    {"id":"del-blr","name":"Delhi → Bengaluru · 08:10–11:00 IST","price":520000},
+    {"id":"bom-goi","name":"Mumbai → Goa · 10:30–11:45 IST","price":360000},
+    {"id":"blr-del","name":"Bengaluru → Delhi · 17:20–20:10 IST","price":550000}
+  ]
+}

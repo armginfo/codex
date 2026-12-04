@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block body %}
+{% if history is defined %}
+<h1>My bookings</h1>
+{% for b in history %}<article class="panel"><h2>{{ b.name }}</h2><p>Booking {{ b.ref }} · Confirmed (demo)</p><p>{{ b.start }}{% if b.finish %} to {{ b.finish }}{% endif %} · {{ b.qty }} {{ 'room(s)' if b.kind=='hotels' else 'passenger(s)' }}</p><strong>{{ b.total|money }}</strong></article>{% else %}<p>You have no travel bookings yet.</p>{% endfor %}
+{% else %}
+<h1>{{ 'Hotel stays' if hotel else 'One-way flights' }}</h1>
+<p>Explore sample {{ 'stays' if hotel else 'routes' }} and review the full price before booking. All reservations are simulated.</p>
+<form class="panel narrow" method="get"><label>{{ 'Hotel' if hotel else 'Flight' }}<select name="offer" required>{% for p in offers %}<option value="{{p.id}}" {% if p.id==values.get('offer') %}selected{% endif %}>{{p.name}} · {{p.price|money}} / {{ 'room-night' if hotel else 'passenger' }}</option>{% endfor %}</select></label>
+<label>{{ 'Check-in' if hotel else 'Departure date' }}<input name="start" type="date" min="{{today}}" value="{{values.get('start','')}}" required></label>
+{% if hotel %}<label>Check-out<input name="finish" type="date" min="{{today}}" value="{{values.get('finish','')}}" required></label>{% endif %}
+<label>{{ 'Rooms' if hotel else 'Passengers' }}<input name="qty" type="number" min="1" max="9" value="{{values.get('qty',1)}}" required></label><button>Review price</button></form>
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+{% if quote %}<section class="panel narrow"><h2>Review booking</h2><p>{{quote.name}} · {{quote.start}}{% if quote.finish %} to {{quote.finish}}{% endif %}</p><p>{{quote.qty}} {{'room(s)' if hotel else 'passenger(s)'}}{% if hotel %} × {{quote.nights}} night(s){% endif %}</p><h3>Total {{quote.total|money}}</h3>
+{% if g.user %}<form method="post"><input type="hidden" name="csrf" value="{{csrf}}">{% for k in ['offer','start','finish','qty'] %}<input type="hidden" name="{{k}}" value="{{values.get(k,'')}}">{% endfor %}<input type="hidden" name="ref" value="{{ref}}"><button>Confirm demo booking</button></form>{% else %}<a href="/login">Log in to book</a>{% endif %}</section>{% endif %}
+{% endif %}{% endblock %}
