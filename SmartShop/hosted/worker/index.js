@@ -66,6 +66,13 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money = p => '₹'+(p/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const input = (name,value) => '<input type="hidden" name="'+name+'" value="'+esc(value)+'">';
 const button = (action,title,fields='') => '<form method="post" action="'+action+'">'+fields+'<button>'+title+'</button></form>';
+const paymentMethods = new Map([['upi', 'UPI'], ['card', 'Card']]);
+const paymentFields = '<p>Demo payment. No money will be charged.</p><label>Payment method<select name="payment_method" required><option value="">Choose a payment method</option>'+
+  [...paymentMethods].map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+
+  '</select></label>';
+const paymentReceipt = method => paymentMethods.has(method)
+  ? '<p>Demo payment successful · '+paymentMethods.get(method)+'</p>'
+  : '';
 const redirect = path => new Response(null,{status:303,headers:{location:path}});
 const hex = bytes => Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 async function passwordHash(password,salt){
@@ -78,6 +85,7 @@ async function handle(req,env){
  const url=new URL(req.url), path=url.pathname, db=env.DB;
  if(!ready) ready=db.batch([
  'CREATE TABLE IF NOT EXISTS bookings(ref TEXT PRIMARY KEY, customer TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, start TEXT NOT NULL, finish TEXT NOT NULL, qty INTEGER NOT NULL, total INTEGER NOT NULL)',
+ 'CREATE TABLE IF NOT EXISTS booking_payments(ref TEXT PRIMARY KEY, method TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS recovery_keys(email TEXT PRIMARY KEY,digest TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS accounts(email TEXT PRIMARY KEY,salt TEXT NOT NULL,hash TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS visits(id TEXT PRIMARY KEY,email TEXT)',
@@ -96,8 +104,8 @@ async function handle(req,env){
  const page=(body,status=200)=>reply(new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SmartShop</title><style>'+css+'</style><header><nav><a class="brand" href="/">SmartShop<span>●</span></a><a href="/">Shop</a><a href="/hotels">Hotels</a><a href="/flights">Flights</a><a href="/cart">Cart ('+count+')</a>'+(session.email?'<a href="/orders">Orders</a><a href="/bookings">My bookings</a><a href="/recovery">Recovery code</a>'+button('/logout','Logout'):'<a href="/login">Login</a><a href="/register">Register</a>')+'</nav></header><main class="container">'+body+'</main><footer>SmartShop · Demo store</footer></html>',{status,headers:{'content-type':'text/html; charset=utf-8'}}));
  if(path==='/bookings'){
    if(!session.email)return reply(redirect('/login'));
-   const {results}=await db.prepare('SELECT * FROM bookings WHERE customer=? ORDER BY rowid DESC').bind(session.email).all();
-   return page('<h1>My bookings</h1>'+ (results.map(b=>`<article class="panel"><h2>${esc(b.name)}</h2><p>Booking ${esc(b.ref)} · Confirmed (demo)</p><p>${esc(b.start)}${b.finish?' to '+esc(b.finish):''} · ${b.qty} ${b.kind==='hotels'?'room(s)':'passenger(s)'}</p><strong>${money(b.total)}</strong></article>`).join('')||'<p>You have no travel bookings yet.</p>'));
+   const {results}=await db.prepare('SELECT bookings.*, booking_payments.method FROM bookings LEFT JOIN booking_payments USING(ref) WHERE customer=? ORDER BY bookings.rowid DESC').bind(session.email).all();
+   return page('<h1>My bookings</h1>'+ (results.map(b=>`<article class="panel"><h2>${esc(b.name)}</h2><p>Booking ${esc(b.ref)} · Confirmed (demo)</p><p>${esc(b.start)}${b.finish?' to '+esc(b.finish):''} · ${b.qty} ${b.kind==='hotels'?'room(s)':'passenger(s)'}</p><strong>${money(b.total)}</strong>${paymentReceipt(b.method)}</article>`).join('')||'<p>You have no travel bookings yet.</p>'));
  }
  if(path==='/hotels'||path==='/flights'){
    const post=req.method==='POST';
@@ -113,28 +121,43 @@ async function handle(req,env){
    const valid=offer&&validDate(start)&&start>=today&&(!hotel||validDate(finish))&&nights>=1&&nights<=30&&Number.isInteger(qty)&&qty>=1&&qty<=9;
    const unit=hotel?'room(s)':'passenger(s)';
    const total=valid?offer.price*nights*qty:0;
+   let error='';
+   let ref=crypto.randomUUID();
    if(post&&valid){
      if(!session.email)return reply(redirect('/login'));
-     const ref=value('ref');
+     ref=value('ref');
      if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(ref))return page('Invalid booking reference.',400);
-     await db.prepare('INSERT OR IGNORE INTO bookings VALUES(?,?,?,?,?,?,?,?)').bind(ref,session.email,kind,offer.name,start,finish,qty,total).run();
-     return reply(redirect('/bookings'));
+     const method=value('payment_method');
+     if(hotel&&!paymentMethods.has(method)){
+       error='Choose UPI or Card to complete your demo payment.';
+     }else{
+       const statements=[db.prepare('INSERT INTO bookings VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(ref) DO NOTHING')
+         .bind(ref,session.email,kind,offer.name,start,finish,qty,total)];
+       if(hotel)statements.push(db.prepare('INSERT INTO booking_payments SELECT ?,? WHERE changes()=1').bind(ref,method));
+       const [booking]=await db.batch(statements);
+       if(!booking.meta.changes&&!await db.prepare('SELECT 1 FROM bookings WHERE ref=? AND customer=? AND kind=?').bind(ref,session.email,kind).first()){
+         return page('Invalid booking reference.',400);
+       }
+       return reply(redirect('/bookings'));
+     }
    }
-   const invalid=(post||url.search.length>1)&&!valid;
+   if((post||url.search.length>1)&&!valid){
+     error='Select a listed option, a current or future date, and 1–9 rooms or passengers. Hotel stays must be 1–30 nights.';
+   }
    const select=offers.map(p=>`<option value="${p.id}" ${offer===p?'selected':''}>${esc(p.name)} · ${money(p.price)} / ${hotel?'room-night':'passenger'}</option>`).join('');
    const dateField=(label,key)=>`<label>${label}<input type="date" name="${key}" min="${today}" value="${esc(value(key))}" required></label>`;
    const form=`<form class="panel narrow" method="get"><label>${hotel?'Hotel':'Flight'}<select name="offer">${select}</select></label>${dateField(hotel?'Check-in':'Departure date','start')}${hotel?dateField('Check-out','finish'):''}<label>${hotel?'Rooms':'Passengers'}<input type="number" name="qty" min="1" max="9" value="${esc(value('qty')||'1')}" required></label><button>Review price</button></form>`;
    let review='';
    if(valid){
-     const fields=['offer','start','finish','qty'].map(k=>input(k,value(k))).join('')+input('ref',crypto.randomUUID());
-     review=`<section class="panel narrow"><h2>Review booking</h2><p>${esc(offer.name)} · ${start}${hotel?' to '+finish:''}</p><p>${qty} ${unit}${hotel?' × '+nights+' night(s)':''}</p><h3>Total ${money(total)}</h3>${session.email?button(path,'Confirm demo booking',fields):'<a href="/login">Log in to book</a>'}</section>`;
+     const fields=['offer','start','finish','qty'].map(k=>input(k,value(k))).join('')+input('ref',ref);
+     review=`<section class="panel narrow"><h2>Review booking</h2><p>${esc(offer.name)} · ${start}${hotel?' to '+finish:''}</p><p>${qty} ${unit}${hotel?' × '+nights+' night(s)':''}</p><h3>Total ${money(total)}</h3>${session.email?button(path,hotel?'Pay '+money(total)+' and confirm booking':'Confirm demo booking',fields+(hotel?paymentFields:'')):'<a href="/login">Log in to book</a>'}</section>`;
    }
-   return page(`<h1>${hotel?'Hotel stays':'One-way flights'}</h1><p>Explore sample ${hotel?'stays':'routes'} and review the full price before booking. All reservations are simulated.</p>`+form+(invalid?'<p role="alert">Select a listed option, a current or future date, and 1–9 rooms or passengers. Hotel stays must be 1–30 nights.</p>':'')+review,invalid?400:200);
+   return page(`<h1>${hotel?'Hotel stays':'One-way flights'}</h1><p>Explore sample ${hotel?'stays':'routes'} and review the full price before booking. All reservations are simulated.</p>`+form+(error?'<p role="alert">'+error+'</p>':'')+review,error?400:200);
  }
  const digestCode=async code=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)));
  const freshCode=()=>hex(crypto.getRandomValues(new Uint8Array(16)));
  const showCode=code=>page('<section class="panel narrow"><h1>Save your recovery code</h1><p>Store this code in your password manager. Use it with your email if you forget your password. Each new code replaces the previous one.</p><p><code style="overflow-wrap:anywhere">'+code+'</code></p><a class="button" href="'+(session.email?'/':'/login')+'">Continue</a></section>');
- let notice='';
+ let notice='', checkoutAddress='';
  if(req.method==='POST'){
    if(req.headers.get('Origin')!==url.origin)return page('Invalid request origin.',403);
    const f=await req.formData(), val=k=>String(f.get(k)||'').trim();
@@ -202,11 +225,21 @@ async function handle(req,env){
      await db.batch([db.prepare('DELETE FROM visits WHERE id=?').bind(sid),db.prepare('DELETE FROM basket WHERE id=?').bind(sid)]);
      return redirect('/');
    }else if(path==='/checkout'&&session.email&&count){
-     const address=val('address');
+     const address=val('address'), method=val('payment_method');
+     checkoutAddress=address;
      if(!address||address.length>1000)notice='Enter a delivery address of up to 1000 characters.';
+     else if(!paymentMethods.has(method))notice='Choose UPI or Card to complete your demo payment.';
      else{
-       await db.batch([db.prepare('INSERT INTO purchases(email,address,items) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM basket WHERE id=?)').bind(session.email,address,JSON.stringify(items),sid),db.prepare('DELETE FROM basket WHERE id=?').bind(sid)]);
-       return reply(redirect('/orders?placed=1'));
+       const snapshot=JSON.stringify(rows.map(({pid,qty})=>[pid,qty]));
+       const [purchase]=await db.batch([
+         db.prepare(`INSERT INTO purchases(email,address,items) SELECT ?,?,?
+           WHERE ?=(SELECT json_group_array(json_array(pid,qty)) FROM
+             (SELECT pid,qty FROM basket WHERE id=? ORDER BY pid))`)
+           .bind(session.email,address,JSON.stringify({items,method}),snapshot,sid),
+         db.prepare('DELETE FROM basket WHERE id=? AND changes()=1').bind(sid),
+       ]);
+       if(purchase.meta.changes)return reply(redirect('/orders'));
+       return page('<p role="alert">Your cart changed. <a href="/checkout">Review your updated cart</a> before paying.</p>',409);
      }
    }
  }
@@ -236,11 +269,15 @@ async function handle(req,env){
  if(['/orders','/checkout'].includes(path)&&!session.email)return reply(redirect('/login'));
  if(path==='/checkout'){
    if(!count)return reply(redirect('/cart'));
-   return page('<section class="panel narrow"><h1>Checkout</h1>'+notice+items.map(i=>'<p>'+i.name+' × '+i.qty+'</p>').join('')+'<h2>'+money(total)+'</h2><p>Demo checkout. No payment will be collected.</p>'+button(path,'Place demo order','<label>Delivery address<textarea name="address" required maxlength="1000"></textarea></label>')+'</section>');
+   return page('<section class="panel narrow"><h1>Checkout</h1>'+
+     (notice?'<p role="alert">'+notice+'</p>':'')+items.map(i=>'<p>'+i.name+' × '+i.qty+'</p>').join('')+
+     '<h2>'+money(total)+'</h2>'+button(path,'Pay '+money(total)+' and place order',
+     '<label>Delivery address<textarea name="address" required maxlength="1000">'+esc(checkoutAddress)+'</textarea></label>'+paymentFields)+
+     '</section>',req.method==='POST'?400:200);
  }
  if(path==='/orders'){
    const orders=(await db.prepare('SELECT * FROM purchases WHERE email=? ORDER BY id DESC').bind(session.email).all()).results;
-   return page('<h1>My orders</h1>'+(url.searchParams.has('placed')?'<p class="notice">Demo order placed successfully.</p>':'')+(orders.map(o=>{const lines=JSON.parse(o.items);return '<article class="panel"><h2>Order #'+o.id+'</h2><p>'+o.created+' UTC · '+money(lines.reduce((n,i)=>n+i.price*i.qty,0))+'</p>'+lines.map(i=>'<p>'+i.name+' × '+i.qty+'</p>').join('')+'<p>Delivery: '+esc(o.address)+'</p></article>';}).join('')||'No orders yet.'));
+   return page('<h1>My orders</h1>'+(orders.map(o=>{const purchase=JSON.parse(o.items);const lines=Array.isArray(purchase)?purchase:purchase.items;return '<article class="panel"><h2>Order #'+o.id+'</h2><p>'+o.created+' UTC · '+money(lines.reduce((n,i)=>n+i.price*i.qty,0))+'</p>'+lines.map(i=>'<p>'+i.name+' × '+i.qty+'</p>').join('')+paymentReceipt(purchase.method)+'<p>Delivery: '+esc(o.address)+'</p></article>';}).join('')||'No orders yet.'));
  }
  return page('Page not found.',404);
 }

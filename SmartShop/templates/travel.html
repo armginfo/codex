@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% block body %}
 {% if history is defined %}
 <h1>My bookings</h1>
-{% for b in history %}<article class="panel"><h2>{{ b.name }}</h2><p>Booking {{ b.ref }} · Confirmed (demo)</p><p>{{ b.start }}{% if b.finish %} to {{ b.finish }}{% endif %} · {{ b.qty }} {{ 'room(s)' if b.kind=='hotels' else 'passenger(s)' }}</p><strong>{{ b.total|money }}</strong></article>{% else %}<p>You have no travel bookings yet.</p>{% endfor %}
+{% for b in history %}<article class="panel"><h2>{{ b.name }}</h2><p>Booking {{ b.ref }} · Confirmed (demo)</p><p>{{ b.start }}{% if b.finish %} to {{ b.finish }}{% endif %} · {{ b.qty }} {{ 'room(s)' if b.kind=='hotels' else 'passenger(s)' }}</p><strong>{{ b.total|money }}</strong>{% if b.method %}<p>Demo payment successful · {{payment_methods[b.method]}}</p>{% endif %}</article>{% else %}<p>You have no travel bookings yet.</p>{% endfor %}
 {% else %}
 <h1>{{ 'Hotel stays' if hotel else 'One-way flights' }}</h1>
 <p>Explore sample {{ 'stays' if hotel else 'routes' }} and review the full price before booking. All reservations are simulated.</p>
@@ -11,5 +11,5 @@
 <label>{{ 'Rooms' if hotel else 'Passengers' }}<input name="qty" type="number" min="1" max="9" value="{{values.get('qty',1)}}" required></label><button>Review price</button></form>
 {% if error %}<p role="alert">{{error}}</p>{% endif %}
 {% if quote %}<section class="panel narrow"><h2>Review booking</h2><p>{{quote.name}} · {{quote.start}}{% if quote.finish %} to {{quote.finish}}{% endif %}</p><p>{{quote.qty}} {{'room(s)' if hotel else 'passenger(s)'}}{% if hotel %} × {{quote.nights}} night(s){% endif %}</p><h3>Total {{quote.total|money}}</h3>
-{% if g.user %}<form method="post"><input type="hidden" name="csrf" value="{{csrf}}">{% for k in ['offer','start','finish','qty'] %}<input type="hidden" name="{{k}}" value="{{values.get(k,'')}}">{% endfor %}<input type="hidden" name="ref" value="{{ref}}"><button>Confirm demo booking</button></form>{% else %}<a href="/login">Log in to book</a>{% endif %}</section>{% endif %}
+{% if g.user %}<form method="post"><input type="hidden" name="csrf" value="{{csrf}}">{% for k in ['offer','start','finish','qty'] %}<input type="hidden" name="{{k}}" value="{{values.get(k,'')}}">{% endfor %}<input type="hidden" name="ref" value="{{ref}}">{% if hotel %}{% include "payment.html" %}<button>Pay {{quote.total|money}} and confirm booking</button>{% else %}<button>Confirm demo booking</button>{% endif %}</form>{% else %}<a href="/login">Log in to book</a>{% endif %}</section>{% endif %}
 {% endif %}{% endblock %}

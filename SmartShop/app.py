@@ -36,6 +36,8 @@ def init_db():
     CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), address TEXT NOT NULL, total INTEGER NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS order_items(id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES orders(id), name TEXT NOT NULL, price INTEGER NOT NULL, quantity INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS bookings(ref TEXT PRIMARY KEY, customer TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, start TEXT NOT NULL, finish TEXT NOT NULL, qty INTEGER NOT NULL, total INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS order_payments(ref TEXT PRIMARY KEY, order_id INTEGER REFERENCES orders(id), method TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS booking_payments(ref TEXT PRIMARY KEY REFERENCES bookings(ref), method TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS recovery_keys(email TEXT PRIMARY KEY,digest TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY);
     """)
@@ -231,29 +233,57 @@ def cart():
     items,total=cart_items()
     return render_template('cart.html',items=items,total=total)
 
+PAYMENT_METHODS = {'upi': 'UPI', 'card': 'Card'}
+
+
+@app.context_processor
+def payment_options():
+    return dict(payment_methods=PAYMENT_METHODS)
+
+
 @app.route('/checkout',methods=['GET','POST'])
 @protected()
 def checkout():
     items,total=cart_items()
-    if not items: return redirect(url_for('cart'))
-    if request.method=='POST':
-        address=request.form.get('address','').strip()
-        if not address or len(address)>1000:
+    if not items:
+        return redirect(url_for('cart'))
+    address = ''
+    ref = str(uuid4())
+    if request.method == 'POST':
+        address = request.form.get('address', '').strip()
+        method = request.form.get('payment_method', '')
+        try:
+            ref = str(UUID(request.form.get('payment_ref', '')))
+        except ValueError:
+            abort(400)
+        if not address or len(address) > 1000:
             flash('Enter a delivery address of up to 1000 characters.')
+        elif method not in PAYMENT_METHODS:
+            flash('Choose UPI or Card to complete your demo payment.')
         else:
-            conn=db()
+            conn = db()
             with conn:
-                oid=conn.execute('INSERT INTO orders(user_id,address,total) VALUES(?,?,?)',(g.user['id'],address,total)).lastrowid
-                conn.executemany('INSERT INTO order_items(order_id,name,price,quantity) VALUES(?,?,?,?)',[(oid,i['p']['name'],i['p']['price'],i['qty']) for i in items])
-            session['cart']={}
-            flash('Demo order placed successfully. No payment collected.')
-            return redirect(url_for('orders'))
-    return render_template('checkout.html',items=items,total=total)
+                payment = conn.execute('INSERT INTO order_payments(ref,method) VALUES(?,?) ON CONFLICT(ref) DO NOTHING',
+                                       (ref, method))
+                if payment.rowcount:
+                    oid = conn.execute('INSERT INTO orders(user_id,address,total) VALUES(?,?,?)',
+                                       (g.user['id'], address, total)).lastrowid
+                    conn.executemany('INSERT INTO order_items(order_id,name,price,quantity) VALUES(?,?,?,?)',
+                                     [(oid, i['p']['name'], i['p']['price'], i['qty']) for i in items])
+                    conn.execute('UPDATE order_payments SET order_id=? WHERE ref=?', (oid, ref))
+                elif not conn.execute('SELECT 1 FROM order_payments JOIN orders ON order_id=orders.id WHERE ref=? AND user_id=?',
+                                      (ref, g.user['id'])).fetchone():
+                    abort(400)
+            if payment.rowcount:
+                session['cart'] = {}
+                flash('Demo payment successful. Your order is confirmed.')
+            return redirect(url_for('orders'), code=303)
+    return render_template('checkout.html', items=items, total=total, address=address, ref=ref), 400 if request.method == 'POST' else 200
 
 @app.route('/orders')
 @protected()
 def orders():
-    rows=db().execute('SELECT * FROM orders WHERE user_id=? ORDER BY id DESC',(g.user['id'],)).fetchall()
+    rows=db().execute('SELECT orders.*, order_payments.method FROM orders LEFT JOIN order_payments ON order_payments.order_id=orders.id WHERE user_id=? ORDER BY orders.id DESC',(g.user['id'],)).fetchall()
     items={o['id']:db().execute('SELECT * FROM order_items WHERE order_id=?',(o['id'],)).fetchall() for o in rows}
     return render_template('orders.html',orders=rows,items=items)
 
@@ -317,6 +347,7 @@ def travel():
                          nights=nights, total=offer['price'] * qty * nights)
         except (ValueError, StopIteration):
             error = 'Select a listed option, a current or future date, and 1–9 rooms or passengers. Hotel stays must be 1–30 nights.'
+    ref = str(uuid4())
     if request.method == 'POST' and quote:
         if not g.user:
             return redirect(url_for('login'))
@@ -324,19 +355,30 @@ def travel():
             ref = str(UUID(values.get('ref', '')))
         except ValueError:
             abort(400)
-        with db() as conn:
-            conn.execute('INSERT OR IGNORE INTO bookings VALUES(?,?,?,?,?,?,?,?)',
-                         (ref, g.user['email'], kind, quote['name'], quote['start'],
-                          quote['finish'], quote['qty'], quote['total']))
-        return redirect(url_for('bookings'), code=303)
+        method = values.get('payment_method', '')
+        if hotel and method not in PAYMENT_METHODS:
+            error = 'Choose UPI or Card to complete your demo payment.'
+        else:
+            with db() as conn:
+                booking = conn.execute('INSERT INTO bookings VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(ref) DO NOTHING',
+                                       (ref, g.user['email'], kind, quote['name'], quote['start'],
+                                        quote['finish'], quote['qty'], quote['total']))
+                if booking.rowcount and hotel:
+                    conn.execute('INSERT INTO booking_payments VALUES(?,?)', (ref, method))
+                elif not booking.rowcount and not conn.execute(
+                    'SELECT 1 FROM bookings WHERE ref=? AND customer=? AND kind=?',
+                    (ref, g.user['email'], kind),
+                ).fetchone():
+                    abort(400)
+            return redirect(url_for('bookings'), code=303)
     return render_template('travel.html', hotel=hotel, offers=TRAVEL[kind], today=today,
-                           values=values, quote=quote, error=error, ref=str(uuid4())), 400 if error else 200
+                           values=values, quote=quote, error=error, ref=ref), 400 if error else 200
 
 
 @app.get('/bookings')
 @protected()
 def bookings():
-    history = db().execute('SELECT * FROM bookings WHERE customer=? ORDER BY rowid DESC',
+    history = db().execute('SELECT bookings.*, booking_payments.method FROM bookings LEFT JOIN booking_payments USING(ref) WHERE customer=? ORDER BY bookings.rowid DESC',
                            (g.user['email'],)).fetchall()
     return render_template('travel.html', history=history)
 

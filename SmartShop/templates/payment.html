@@ -1,0 +1,7 @@
+<p>Demo payment. No money will be charged.</p>
+<label>Payment method
+  <select name="payment_method" required>
+    <option value="">Choose a payment method</option>
+    {% for value, label in payment_methods.items() %}<option value="{{value}}">{{label}}</option>{% endfor %}
+  </select>
+</label>
