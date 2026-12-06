@@ -1,5 +1,10 @@
 # SmartShop changelog
 
+## 1.2.0 — 2026-12-06
+
+- Add simulated UPI and card payments to shopping checkout and hotel bookings in the Flask app and hosted storefront.
+- Confirm orders and hotel bookings after successful demo payment and show the payment method in history.
+
 ## 1.1.0 — 2026-12-04
 
 - Add account creation and password recovery links to the login form.
